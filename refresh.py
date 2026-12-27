@@ -19,7 +19,7 @@ with tempfile.TemporaryDirectory() as tmp:
 assert list(z)==[f'{m//60:02d}{m%60:02d}' for m in range(1080,1231,10)]
 CFS_PER_SMI = 1.609344**2 / 0.3048**3
 for r in D:
- if r['series']:
+ if r['series'] and not r.get('times'):
   a={}
   for rad in [1,3,5]:
    a[rad]=[]
