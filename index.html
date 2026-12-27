@@ -13,22 +13,96 @@
 #probe{font-variant-numeric:tabular-nums;color:#79e8df;padding:6px 0}
 #scaleNote,#layerTime{font-size:13px;color:#bed6e7}#availability{font-size:13px}
 #inspect h3{font-size:16px}#level{display:inline-block;min-width:23px;text-align:center}
+:root{color-scheme:dark;--ink:#e7eff8;--muted:#9eafc4;--teal:#67e5d6;--edge:#2a384b;--tile:#101a28;--accent:#ffbc70}
+body{font:14px/1.55 Poppins,sans-serif;background:#080e17;color:var(--ink);max-width:1660px}
+header{background:linear-gradient(100deg,#111e31,#0a121f);padding:14px 2%;border-bottom:1px solid var(--edge);display:flex;align-items:center;gap:20px;flex-wrap:wrap}
+header h1{font-size:24px;letter-spacing:-.5px;margin:0}header small{font-size:11px;color:var(--teal)}
+header span{margin-left:auto;font-size:12px;color:var(--muted)}
+main{padding:14px 2%}section,details{background:var(--tile);border:1px solid var(--edge);padding:14px;border-radius:12px;min-width:0}
+button,input,select,#inspect button,#inspect select{font:inherit;background:#19273a;border:1px solid #32445a;color:var(--ink);border-radius:6px;padding:7px 11px;cursor:pointer}
+input{accent-color:var(--teal)}
+button:hover,#inspect button:hover,.active,#inspect .active,#rows .active{background:#153f49;color:#82f3e2;border-color:#3daca7}
+button:disabled{opacity:.4}.primary,#inspect .primary{background:#146966;color:white;border-color:#248983}
+b,a,small{color:var(--teal)}small{font-size:12px}p{color:#d5e0ed}h3{font-size:17px}
+#stat{font-size:14px;color:#c9d9ec;margin:6px 3px 0}#stat+small{display:none}
+#chart{padding:0;background:none;line-height:1.55;color:var(--ink);font-size:13px}
+#predictors,#inspect{background:transparent;border:0;padding:0;margin:0}
+#predictors tr:nth-child(even),#rows button{background:#142132}
+#predictors table tr[tabindex]:hover,#predictors table tr[tabindex]:focus,#rows button:hover{background:#1d3948}
+#rows button{font-size:12px}#legend span{color:#071521}
+#map{background:#0b1420}
+#inspect #product{font-size:15px;max-width:100%;color:#9ff9ef;font-weight:600;border-color:#329b92}
+#loc{margin:8px 0 2px}#layerTime,#scaleNote,#availability,.minor{color:var(--muted);font-size:12px}
+#probe{font-size:13px;min-height:34px}
+#raster{border:1px solid var(--edge);max-width:740px;margin:auto;width:100%;border-radius:5px}
+#inspect{max-width:100%}
+.grid{grid-template-columns:minmax(0,1.07fr) minmax(0,1fr);gap:14px;align-items:start}
+#timeControls{margin:8px 0 4px;background:#0a121e;padding:10px;border-radius:9px}
+#scrub{width:100%;padding:0;margin:5px 0;display:block;cursor:ew-resize}
+.flex{display:flex;gap:5px;align-items:center;flex-wrap:wrap}
+#timeControls button,#timeControls select,.switches button,.switches select{padding:5px 9px;font-size:12px;margin:1px}
+#clock{font-size:15px;color:white;font-weight:600}#offset{font-size:12px;color:var(--accent);margin-left:auto}
+#timeEnds{display:flex;justify-content:space-between;font-size:11px;color:var(--muted)}
+#trace{background:#070d15;border-radius:9px;cursor:crosshair;margin:9px 0;touch-action:pan-y}
+#trace text{fill:#b7c9de;font:12px Poppins,sans-serif}
+#trace .event{fill:var(--accent)}
+#reading{font-size:22px;font-weight:600;line-height:1.2}
+#peak{color:var(--accent);font-size:12px;cursor:pointer}
+#trendRows{width:100%;border-collapse:collapse;white-space:nowrap;font-size:12px;font-variant-numeric:tabular-nums}
+#trendRows th{color:#91a9c3;font-size:11px;font-weight:400}
+#trendRows tr{border-bottom:1px solid #223045;text-align:right}
+#trendRows td,#trendRows th{padding:5px}
+#trendRows td:first-child,#trendRows th:first-child{text-align:left}
+#trendRows td:nth-child(2){width:34%;min-width:100px}
+#trendRows tbody tr{cursor:pointer}
+#trendRows tbody tr:hover,#trendRows .selected{background:#1b3447;color:#96fff0}
+#trendRows svg{background:#080d15;border-radius:4px;height:26px}
+#detail{padding:0 0 10px;border-bottom:1px solid var(--edge);margin-bottom:12px}
+#detail p{margin:3px 0 6px;font-size:13px}#detail h3{margin:3px 0}
+#detail p:last-child{color:var(--muted);font-size:11px;margin:2px 0}
+#detail small{font-size:11px}
+#traceNote{min-height:20px}
+#trendWrap{overflow-x:auto}
+@media(max-width:900px){.grid{display:block}header{gap:4px}header span{margin:0}main{padding:8px}section{padding:10px}#trendRows{font-size:11px}#raster{max-height:none}}
+#trendRows button{font-size:11px;padding:3px 5px;color:var(--accent);margin:0}
+#trendRows td:nth-child(2){width:27%}
+#predictors table .selected{background:#184657;color:#a0fff4}
+#trace rect:hover{stroke:none}
+#inspect #product{width:min(290px,100%)}
+#chart .switches{margin-bottom:9px}
+#chart #peak{white-space:normal;text-align:left}
+#reading{letter-spacing:-.4px}
+#trendRows tbody tr:focus{outline:2px solid var(--teal)}
+@media(max-width:620px){#trendRows td,#trendRows th{padding:4px 2px;white-space:normal}#trendRows td:nth-child(2){min-width:65px}#trendRows td:nth-child(4),#trendRows th:nth-child(4){display:none}}
+
+@font-face{font-family:Poppins;font-weight:400;font-display:swap;src:url(data:font/woff2;base64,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) format("woff2")}
+@font-face{font-family:Poppins;font-weight:600;font-display:swap;src:url(data:font/woff2;base64,d09GMgABAAAAAB3YAAwAAAAAPMgAAB2HAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAGx4cLgZgAIFUCuYo0HoLgzYAATYCJAOGaAQgBYMSByAbjS+jooa0WngiKja7ZX+VwM2BrQuKHVaMiHQtQmdrudJawDAq1lBRwxjGBq0h/DB0vKzva8Qr/IPa1EZIMtvy/H/78dv3zMM1qWYxq/jqhEim0kxCk9Q/EIqIjFnLbXJPq7o0W5qveaMQiolmInEeZUIdj6IbwzBEbtaYYomxlkQEAalNBGlLVZqCiEhRBGygYIlocmqKmoClxlzOJKa3V5Ncz5VSkistyZW0+5LPebimdzaxQ0D1pNVWPUT1WMZAQWFsGtBTZvYj/cec2f+WQv/Jk7SLeEK8nAqylMSbcTmzgCWyr/F5kTgelwdaXqQrVbNdEtQ8+CE5J7qTi86QQw0Xda5dXSDAcIIGJBQAiIpUCiQ/gdIXAJ1IOlGOofN3+q/sjM+ZklOI09tFl0LRlF85WA6dP4rFsT70EqGM4Nsff9P2oCoTox6DpHEksvu6LAXGq4Xdidi9t7QCRIuA3uFOpEdsNaRnXq7vpEJqAge960Bc3tBqY7IWcg37AYcyQZ1FrVKYOkYx368aB05LNeAFYNGsNdn/F8g5+BJYAOA6QFblOmCBNSCggZlWoyK6hkSz5t6zmQeT7KwUpcpzLTfzZb5ekArLhm2EwWEoWBFMAvs8TngyPE1YgjinZf8U/XEpsExYrpDzu2r1x31nf6mP97b/9h9P3z29d/vK8+LzwvPs89Rzz3P8ib11+X7z21dAhJ3/uR+4ngDeApMeAjMmALSZQH0FluUFBQmMiGCY5HOFj20B91WqyGQCspcKT04vAdvfCgj1khEyTHKIAUwFh+EipaH35kRCKfcdJcgFue7exhJQrx8JEEirCJIGFfWRW2dUWBloxSqg9dHiZF2DtWHqpxjdYhnx272ljvx6dfyM2lEwaV1VrauH45K8rmbYxrHeN1tOhLuvhtJiVj+YoXE6uevQNKSu6zWtD6KEpyWl1zN3Nq4AY6BPqsmltuzUqqF11+VscfYIfdxzxhFCn4NXQItziWpvCyN1XQYMT3EIK3KuayjDjx8PlDmc6VkhNEfaRrNxwUe3/msw2hxuGgdRHMmbblaNOVTsIq2D23+GCXXSlu72PGcFmnuQumStFRdKz1ILEjAP0xjTYFUynQD8zIaW0saFQ6Ft1nHOpMGgYtcmt/pH8CMuaI+3zM+7sDmAmX+FJiRyDikjA4HXjMkVk5DS/AczsvtitLyANd50vynF2JP/idyuxI+Xu/xk4O7Q33Z0k6/Vwz4+FU0rbggpp1wHFHXOGobrsEppTSOJuGw0AXWdUdR6quoVkX0Huki8db5y5GCXCgkDlkbwbYkLNYRXRQfH+k7x7RYt1rT7JeQVyQlDS8WXsuQsTAasT0rEeZgNyTAZGZtL9Mk7oWDquKfIwEwQYSnD+XUFxS7x3EcA4mThuI2Vhh4jo+j8HTmvVAdZn6HC76/NTH3qtqQl8tvUZCiahJi1ckyuMBxuHcurMWufIMcvS2mQUn4cRKysLf9hpjJB44koBWcDxOUtdB42WkkjfJXNmyCy4r/nmbdCZpT6uHKvlNim1pq/uTbzPY8vg8JlzZ/k2zdD+vZXUFKJnzpD44IwqC5oOpLtb8KjC42VBD1x3fbvzBKmEkrZd+aQF3Qbk80blDsIW6V+ap6lS561bhGqUL4XJykVbK+7TwIkZJCRIZlKSFeQqYSD2ZilT2IvYgiHNNQnpd+7UosyrhQEoUo0tCsCKwJCqD+AKuzesMRYtNiDzDey9metLVf6eklTlnx2LVaYoieJxUql2BqO/i5qbSDytg8rnD3jkle558kAy1Sj3/i0Y9aFXRx6S+ss8UcoRwvraneU1Jbwp0+6dFBj/J35BbOQeqnjQpBVrCTRUhFOAqdpVgj8yqpWXiqj6CVrN7PbtnMc1x06K3EXkUe7s7JNwmp2Yt9OtrNvOKS1JFWQNOavwer5wqgZ86ZlXc9KkGPrRadbHWOnIR3SYQhEBRNtIj5DKi42dTt/qzSSd0kOIFM/varr90zc87hDxXF3L0p2X18CUcIYjdLoQxcI33OLROrGXk4pS5hFCurUCROBqBZGnGCAnpJ0ouNArjVLIt3Jn+hI4d5KBxL1A31a6J6XqJc4Xf7/dHKzM3I+ny7v+4Yuv/A5SVOFW7V7toHUQNRGoqqoXLcbQPVRl+NvyYGDtKoPwUQKH3hP6IuD9I3i1aEasktopaHqFfzQXBjD/egEJNaJP05oXyXx6MgDfywZ8UsFzPR6Ket2SLUbCdUj4gUoZU1DmOCpakjLyq9EUsPerIeMJO2bmX5LbJ7yh++RVg+9iCWiqplbJs21psYfuJw0p9N9Wu2JB49Q0m2TCUOygVEXs+jIzsJxiLDOyCqb4CtfQ8a9JTFrEYauIAzF1LtukNwAS+rW3q3Zs+a8HMIb6ei5T2I2e/Ts12i+rs16Y7DAXgiuIUT7IGsJFAzbnWN0zbVgLQLpicLO8BUuFAKJb3ERQOw1B0Nz+xc/L56WiZgS7P/VCT8pAV/Nz38Kvw9fpsRwYu+pbNUOQ242wwRiw2rHODpR56h9RCD8cJI4v2iM+bjE8LaMS0nYcDP5mx06o3wdisQ9OeGq3SL3We3uV5Dh8G+PlfE+eU0NMoc4xb91/9iPZLyTQZfcZ+PBEKXBK+x+d4ge8FiQ/pX6CXv3C+nhrsSy9+KjJgKpLdyUimhRIbIhLFwNXqLPn3FKFMCULmzyOQWNxy4ws4VvQcSBhWNyRc/SIz0IziKRi9H+6LKUo/g1bNn3gxYbWJ1tM6DuEUkt6+dNwz2xRIq0PSxWrkBykWrvjM23aCmXl0ali4jlsnlp/1ujgjidJbDQpXzo3GWjlW+oaGhnlvg32cy7PRe/CPtfzjt2Hiz6orcnyyj1UQpCbDCVCKm6Nbj18LFUap0na+CBw/ydIx7ZVCJJ8qIwGAdDR3OhE9HJEQeWmmsIeiuYFBvG++u509BGKKoV+dvbt5hf/x+o7B/dwQ3jnuw2ut5sKd0bT+4ZkeHN1bqlTzAZ0rfEP8lpxi52TftXy+TOGfuKpi4iMlQZkKBUs9TMJUM1gMb2uSn2S5pS+H+sHXPwdsQtuq0mpyykMxkRTQQ5gVXH35W9Zpfso0vHnoa/rJep9jzitS5LaYTXUqtiUT2BTTiQHyWqsoXnwY8VlPl3OYsUkPNuUctksKGdjObdiZ3yTI57dGHcGiKdm2Qcmj1mzYHkZkjb+ehnOE3CnkBiuSaozoYySBQi3yfDbu5/X034vjPx+8K34xGIeBTyn7jif5Ag5qONsR/Z1n8EX//iBk6+AJt7ZvMexPHtBFdgmz67+UKdMrP5PPzwNoIrsL21bzPsyvW9eQUwp+hmVxG0RifQ10V3uyIqZ9bKxPHPy5IqESUaqLK3pTZKJ9DZovx1kZWzeOzr15XJRniJGvIlb7Kcpj+LvLjrLDx/tvksKGgzGaRSk6G07KO8sv7poeWhweVxmVrDyvm0UM3JHDVVSKXGirIy45SXVarOsv6HiMPWqNnAqlLajaGydnqJXQCVtajy9/ciyJRSC45fUkXCaWBDIHlDriA76/2Us6eTUiLY1gkoyKw9dmTE/dvJ43ashiAuZqugPPCJqxFx9KQP32gLx7V4/Mi9u5uzne74MIC9Eg+U1d17WzRS48IzNFdPHvU9y/YaMHKaUtVP7CfSLE2m9GFP2nCjmWnrJ/bhqdXeyvSdDRk7gQZ1/aVtL10Pvn0d8M1Ee6ZZkAkskVZIz3n5YuKPnmELBHR478vj422nz/S+CpdXz4wrkp2jbPaoVFKWJrnm2ez5f2SlAFHZf/+LMROwP2fTtDWqAmzaf6lUhihmaHXXjh6Pv3tTnbo83OQxKtDtf3gAt3eguUnhptKNrBKB8d0144JqeTGzppGuagu3rfYOJd5h0TyEYhVNuyGwYcSGI5FJcOYwIIa90o8Ovm4KmkZCI9En36a8AzbaJCcVZTC8th4iNPMDA7u6/YNt0dVDg39SuFwFj18s4GK7L+w49Qo4VBpDhARe0NtVjWcK61isRpWM7W3hlXo6q4mHuq9uXhpqCLRFVwzsuSzjcbkiMY/JF7KLisVcsMYb4x2JtRo3fQ+Ul1uYTJOXrtUy4o8kk8XQ33TzqkskEmcXQ6XqZEickhKexbXiHaZRD1MJr5LJnxKOvCHlMKkSPpcrLqEwoCIO+Hb/CJnPcgV9egRZ4KJzPSrf1gH/SPvlqwP4w80Gq9LNZlpYA89dfJ7J5QuYTL6IxSgW8UDh1i9u3aLn5qcAfZnB/CDsz3ZgEp8//Ymc//IW8H2wpbWudrPLs7q0Z81xQmUNgYdH4In5+G3rGTYPQ+b63MYfqXdGjxvMz7r07PGmKiX9f4M3q/G0UoNZo+L1t6gh45OtHcQ4eGImK7OALM6sp3VPbhsMLHo9Nzp6J7YPOhTwlGorur31aEX1s+7JoT8fDM+qiYtwqBD7EQbZu1FWiHmmEPy1LZ2wbfJ/Swc/PVPlj5wI3VeDWLPKxmczK9wkGWEJJnMR6Do6T6DTriz2US1YbA217/lPR/GEC7Sd18IA/oplYb/Z2XG2C95woM1I4fCsbLpbCtE9VjaPY6S2HYA3nunsdO43Ww64wZHFIwbzfEODee8Rg/fR0iOPqKurpaUr6K17pw68Lz9713d3McY/vTztBw8X2xAXb/luoUNLAPtLTzmBzbexGG6JlOl2sITa+ooE1V9NwWCcvLpnTGmuX2Ctuy0LWJez87Qf5gaDi0shDA4TCr15uDzw/m4CS+CrxTuujtY6ZzDgCa3vR6Oewd4B7z1lsn5YB+cp+3heFdoG3vf+7PPfWwHt+yVJvbn0auPyqzdn+r5vIt8WsCdU/O2t0DK73rodAqjIg9W2BbcrIIysrVuoti643NafdfJ7bWxGg1TK8NhYJSV2FmH62W6ws0uA8Djd0co1dqwPLUXo2lhsB/81ZzvZ5fe95QOlwYYtS8RadqNr1LvFpH0XZZP4xUvo/lsBp+cSRImhpUhdG5ttL4Y0XnXqkezNmzo4nRRyO6cD3Itsp4hrEmawDjJlCyqvcscGcUoFqlgt4vOqfWR58w5PZM2elBESJqYwV+LaKE4xoHkaIZtj87HLQN5i25IipFhqA+8unpMplGKJQik7Fz5bVRrs42nUW3iKYNVZcHVxZfHEyuLM89gbWMBfWHpp8fDAX0N/HQTLSzPBDeENe7dn92SDX2buDN2Z/8r2bdWBmd8Gf5v/0vqtGfgW7958GHp47+b8NH+KDz7qKOr8upn1GTtNAGQi9vq7erranzjAG5eSPvYMJf3oAZ5XnrR3rP4n4OyR0T9Tdzxe2rEDXnAZvV21Hfx5yfmTxw9gjaJ+PyTjWyiXNWFsWHfESuVL/TLRgOEiGS0Xo9BoIbJQTqUWKkXoAkernAbuAiuFJzuQJeozGEQDftlBK/mKJvRjKLZg1KeKkGubCFWo8IcVQISOIEb8bMEaob4eqda9w5Vumb04hC2GjFoNZCw2ZKlm06sGG1zaHinUZxQFAq5MB/Fm1MiPI/rdNZTTGQh8NmSrWNMqhZipholmMzSDrjrtFqm032CE+jdDek2vWNKrG0OvVQlYdCm/C4iuOK6OXC0JlOS6Arb2VZ2wACnDAaqpNeQjmjCxjLepR2rqnGmJse46LMfTeSq50njESuNxwCo0dZ2u3OFjkssUB5PZqIJCVJFQyikSSUXU0I+hlYNVhSzgahqqNCTy7V4lQmwIC+qb+q/tkdy0mLUGflchbHfujhAIL9+9d8zt8OKdKw/THqeA938odulHwLhA7e1thUJUoVDC4YgkQuqEK9oebEi8UIGmCeuZF866OMXgS0r3j3ZO8HR7oYvGQjq4E/2MVN5vMCj7+6Vabb9UmbextH9AqkN2iwrQCoZGX1FcrK3QaNRYEtxdGaUa+7vGs1BerQxRQ9qCsZfyPZK+DpmMa8ZfkIep4YqLNSSutF0u7i+/SMEoREgU0lIwchoNo2RUYMX+l/ruiqOwJ5EiEa8sNYQNGcHH0U1kfjk8XNKAKXwvK6fx+W/VeWwhm0hX1eLEdR21a8t3wCIxqF1Zub1nbpT154giyc8iVgR+ubI+9xhM2Gk6fypWFBANh4d7A0CDwYalB42FNGEdk92ohEIUnYBwH0gBuL5dx6bfxpx4CzMD6HrsAcysc8A5sHsBM+I43HB4yn3IcQh0tZ10npy5lHYlZb71RP2JmcspV9OAEZMWIE93pXyT89zIwNgAeMX/78BM233ofmCiDbQceBiLxEarY2pwaouxDOrE8rm5UeUxUZYCBg1SrFLSJEx4lCU2qjwn7ysYtgsqsxjV+JiaaDUGGfsQ3N4UPhAGNeRYJIacw6d0YWFf5eUsEOsGZ9IkylUKGsQoOEFMfy6Xj+0EL86D3a4WQBZUV0MbV51viUvOJpV4Eu2W8uDvXwz/Pg9Z7QKfsh2PoZywHN5vnQnfzwKvd9v4QKSqva4yyiAweGO6w83NhoAL1KABGloH0qVVfFkZBNnHiw+4za0/pcnewpglUXk+e3mKmCUpqm2gQb724Cpbf8LfNJK7KHth4Zr9YF40DlaRBL7hxXUN//4Ji335m7mhOzze/+fmVqY4nKmV4U2xJQvWCALxPgJxn0i8jQBf7PY7DkXARTGvO14fDg2n7Y6Biw8Bh38GNj8FTULzIHKyMDQa2pWkP1GwcurI9DInQeLosEZoQ2vL5KixvPT9AtivZoTJKKCzNDMaxu2zprmRK2too/wncIlCOYRGF6mA1GTIzTWu4Lppfe5zP1bwx8vzZtOCx2MIJS53YXVXUbcrZTtrLHzw9lJzFSLeUuO+TWkuUdex2C6JhO3GW6OkzFeRCPWcDMOJdJFAQBcSYe/s6kmUefVqkCPF61R4on4rsdnWTEh/E0MqI+D1DC9BjETSCAQaEikmgG1dlWfes7dXn5mtMp2JbluXCzovPwwNvtQM+K/YGQw7n8ew2Zk8np3JtPH4THubzpN1GE1yhb08coNJoTBUymsuaNA0nRqrjFSJP21AzOQFkmFRs9EJSTAw+JVzixNk25ttlcYmu07f7ICbQ59BSi1ApFLIq4M7ggymmnuvBf8JXu+9zvrQ9qH8vwJMXTplyNO2lf74a3oyIzFP0ozQlED4lSwFf/eBjGEtT16i5xI2pn+6+j+KjXgDS6zU8pDNBnRKe3LyVDqCk0dCJelTkFoX+HPxJ4/zp05gxmDDhmdNpCL896m7qLsoQhHE4YggIQVoutRC9ab05M7OzuoiqrWBrRWBD7BKFoNZymGP6Lsyw8nJoUz+FhMVpLToD9mb4kEORNWZ8BxOFZ6iYzKouioCh2MiUHSMHAICWbCaRFhVUEAlgBDKfGabUgErrWpBAfnk7pduWdrxzNLdbqywWXijaOqn6dvY8QnTeBWoaeHcfXDvVXcv79i0rHZr4cwi9eysHV7e8fl+bwdxwibhjaKRn/bcxo3PVs2awSZG9Bh77PNsGUzieHz+pICn9NKvzb/eiPRNbn0sGZgLLD3wTtS4luvBtc7U835vtM2016/DsHT34HaYYkJWzZzNnbyOAWeT1afkcZ40KM1/7JZ19Xi9XcGWulNHg0dP14FbwfHxsTGzeWw8FEp8KOSpXnx8Akyr5wndsoxwI8VexAubHXUt+4hBqct2tsoW+PtNDuiMklQqVSZy+gmdvKh1KTK8PiBE0m2pYsbO0PKuoc7pZ8vGe90zSKEMcnwf+gDNyXV2sg3KFjJbS6I8XydCxSY1HFJli9W8stYau63dEWMaRC6hEKrcXFFiea6cR8pHJLx9OKNgiMIPFWWEkECoW192coteTCd/9O5sumazy8xzUl7X9+l/tVG4mcGzYBD1dUCKdpFRvUVdXIPhKf0SQa9mDBatEReztKK5J+9nCMVpmcO3A3Z4s1SzqdrW+ooYtOofjIA4xqVkbyoz5k8bATliwQmLRznRryjX9oXxsuV9PVBp2dedWwMIgTS9++cdb7p8cIEotQcmLEArmUxDaEWiHqHi+FqtgQsK/vSg8Z+UBf8JftV4Nj9I//gR3MFJDrLtcmqVobT8cX5FM4cV1slpjYYrsvT3vleS04VROeT0d7/PJKJyiImBeytdSrGsQybuKy8XD3TIZMVVjHfrQ/dCiQU7H7UFqLjPaPkAzhmFShr4FJMY7ci9mbtNd6/H+KZrNLUTEbb5asvCPywIq7fKApS+qmlvDIfKcCf5J7ghiOFGeRWgRBfJmuZLxax8EIZWI/TQyYJWulDbl/PAwAhBC81GaqKJ8kPoWfeGdUoJmyETVz95X4REKxkMCwugo35CxTI0GiMXzB+aKndNaSe1LnB/t4hPpYj5dDrrFKqIrZL0pdTUpYy0a2EXrqWBxP0CATXt/9wPU5FmVbTwV3kvpyGblMC7rxPWCRgR+zsjOsGF61NNTxzAvjh5TdqBdHIZvFA69uRyfNWTtwSQTf6iVy2vv/hIg0JrHlmKoECDRmmkAB0Q7L3XhgBleWh5eHAZPOw2UEb3/8H8XHdsutQHbzKUQxnr4zOgciO86dIzXR1nuuAN+0cNZA7Pypp4ofyLjPj1GV+Uvzhh4/BA5gsxem18A4jTPdXZHRFfm7+WmX/8yWrfVfFd9Xdl7I+79rARiBtgkSTAGBWg7kBLklV7rFKaD0T5uhHlr7q4gmHxg/GK0MTudfHRCbG6vt/BHa5QLIaEJnbN+6laDi8W0UITe/99P+1vhSIUd4mj3lQqEoQmdnfER+/sp25zbLH4Qmhid0PRhpViJG7ZI1m0ER8ChdDE7or4aE6sTikHu3LyYXHBKhCa2M3sp0Kel4ZDJoPJqUzEv0zVl4pOGG6fom+w5SVRpdDE7oj4aHg/tVcx6QJeD4HQxO7UfmqBs4jNqTlqx5y4DiyW5KsPf12F0Imn2uXqaLDLLIttu7f2zZ9UTLDtQFbY+rP2w/f/+jxcmB70n7CujaB55Fbt1mpu6XG7/lExVxGoGLhwH4CAet6uV8yxAZHCP0Uu+P5vtRbM/P2eZxVAKbnRAhCi5g/K9eGbC8GcAWLoygW+OUzHxEKuLFt+/3dqGx580TPyvXIfOMEtyRsRfOvWkIcyAf8b/oPvT09Wy1r0yoPGDbkvQ++ZfA/uvSVLoxW+hBn5zfgPAd+StuHBF52V+9b+/53KEQW8zyysGx5lyXavc0Y9B9lVda1dFAGGiiRsvL83aRZ/i169+leAkUf7VwHgxWzmO0+/e3q28e4gBozBnlGN/89Ux12b8P9lkzPn7vDn9Uj1+/l21EXV1QzZumRnBKPxsts60PUyZP2kiT4GkhMJ4izQ+0dCZGS1BvTqZ8jswKhGBeHDpxIh00jZRpM+UAogslVR/IQVBXolgYmcJt+zh6Uq2eBDDlnelu1ZHtQAFucdUFIJkuWqv9J7ixRkNkfeEuyL5RaOSYKI3ZMC/S9rHGgRgmWROK+JHwBm5wxUesVGgFr3DeaR0/UXb47Jb+maKgFkc0S+mVDMgAkaklUl7YdNNx1mckf/IXIxYkMmw3QyW8BJ4Eispig9H7q2yRpPTJBK61qpqOSKTo219QNU/Z+3GCowpIsWTO8rzCxWRqBDUSzmpMqqIVIFpbeuJcHWu3ITA/o5DgOQne3XhHV1TU4OKS+PjVUvyf/k2BlV9oBVPJgW2jpfqfUS6fIn+RIyjyEbDoYZTucXdUy242IKSHXA4ZUu2d//PXQvn4qyQU5oy7xasEw72AsCxF7JfIau24sq+YFByyINcHjBZfr706EH2SLfBrkhc4giQWmlEzBRe2FMoOBUAxliyJVfKQqLZ52f6NpM6Tdo2j6aUTTvepon4uubDN+st25KqNucuQpfxQi2YWrEYC1PRiuVFSZZt9guEeC5MettRSKsgccDlwENgzHWVqMhBsADM+UJpKXzBFa0OSGYweZH909IyGr9nSW1AMf5tGrVwCuAoFy9Fg1EfJo50RGRkdEpVJDS4IIRVA3DZCfqrcWmvxluHZPb5+AnZeK10c0vvW4e7edGKvLRgKloLq9eAEPLT5HGMatDNoQ6EPG0zH+PFTLZWLtWAUVISNwa1ivvUIuojk8LUhlxcXYHLye/bsrRTBJjtd3Z9aeoAAA=) format("woff2")}
 </style>
-<header><small>WFO MOBILE / PENSACOLA　 •　 RESEARCH PROTOTYPE</small><h1>Flood impact explorer</h1>Local storm reports　 /　 2016–2026　 /　 Experimental • For retrospective review only</header>
+<header><small>WFO MOBILE / PENSACOLA</small><h1>MRMS Flood Impact Explorer</h1><span>2016–2026　 •　 Retrospective research only</span></header>
 <main><section><select id=yr><option value="">All years</option></select><select id=typ><option value="">Both report types</option><option>FLASH FLOOD</option><option>FLOOD</option></select><select id=county><option value="">All counties</option></select><select id=tag><option value="">All remark cues</option></select><input id=q placeholder="Search place or remarks"><button onclick="resetAll()">Reset</button><button class=primary onclick="resetAll(true)">Replay June 19, 2023</button><button class=primary onclick="resetAll('2025/04/07')">April 7, 2025 · 12 products</button><button onclick="resetAll('all')">All extracted reports</button>
 <div id=stat></div><small>Remark cues are keyword matches. Review context for negation, threatened impacts and agency names. All dates assume UTC.</small></section>
 <div class=grid><section><div id="inspect" hidden>
 <button onclick="spatialView(chosen,false)">← Density map</button>
 <select id="product" aria-label="MRMS product"></select>
 <h3 id="loc"></h3><div id="layerTime"></div>
+<div id="timeControls" hidden>
+<div class="flex"><span id="clock"></span><span id="offset"></span></div>
+<input type="range" id="scrub" min="0" max="0" value="0" aria-label="Replay time">
+<div id="timeEnds"></div>
+<div class="flex">
+<button id="startTime">Start</button><button id="back" aria-label="Previous frame">◀</button>
+<button id="play" class="primary">▶ Play</button><button id="next" aria-label="Next frame">▶</button>
+<button id="eventTime">LSR time</button>
+<select id="speed" aria-label="Playback speed"><option value="1400">0.5×</option><option value="700" selected>1×</option><option value="350">2×</option><option value="175">4×</option></select></div>
+</div>
 <div id="ramp"></div><div id="ticks"></div>
 <canvas id="raster" width="768" height="672" aria-label="Selected report and surrounding MRMS grid"></canvas>
 <div id="probe"></div><button onclick="magnify(.5)" aria-label="Zoom out">−</button>
 <span id="level"></span><button onclick="magnify(2)" aria-label="Zoom in">+</button>
-<label><input type="checkbox" id="numbers">Values at 4×</label>
+<label><input type="checkbox" id="numbers">Values at 4×</label> <label><input type="checkbox" id="markPeak">Mark radius max</label>
 <div id="scaleNote"></div></div>
 <div id="overview"><h3>Report density</h3>
-<button id="openLayer" class="primary" onclick="spatialView(chosen,true)" hidden>Inspect MRMS grid</button>
+<button id="openLayer" class="primary" onclick="spatialView(chosen,true)" hidden>Open MRMS replay</button>
 <div id="availability"></div><select id=measure><option>Distinct report days</option><option>Reports</option></select><select id=size><option value=5>5 km cells</option><option value=10>10 km cells</option><option value=2>2 km cells</option></select>
 <svg id=map viewBox="0 0 720 570"></svg><div id=legend></div><p id=hover>Choose a colored cell to inspect reports.</p><button onclick="cell=null;draw()">Clear cell</button> <button onclick="save()">Export CREST CSV</button>
 <p><small>Counts reflect reporting activity and exposure. Empty cells have no matching reports. Approximate grid at 31°N. County outlines via Plotly’s US Census county GeoJSON.</small></p></div><div id="predictors"></div></section>
@@ -58,7 +132,7 @@ function resetAll(p=false){focused=!!p;replay=p===true?'2023/06/19':p;for(let e 
 for(let e of [yr,typ,county,tag,q,size,measure])e.oninput=()=>{if(e===yr)replay=false;cell=null;draw()}
 function draw(){
 let a=D.filter(r=>(!replay||(r.series[3]&&(replay==='all'||r.time.startsWith(replay))))&&r.time.startsWith(yr.value)&&(!typ.value||typ.value===r.type)&&(!county.value||county.value===r.county)&&(!tag.value||r.tags.includes(tag.value))&&(r.place+' '+r.note).toLowerCase().includes(q.value.toLowerCase()))
-stat.textContent=(replay?'CREST replay　':'')+a.length+' reports　/　'+days(a)+(days(a)===1?' date　/　':' dates　/　')+a.filter(r=>r.type==='FLASH FLOOD').length+' flash flood reports'
+stat.textContent=(replay?'MRMS replay　':'')+a.length+' reports　/　'+days(a)+(days(a)===1?' date　/　':' dates　/　')+a.filter(r=>r.type==='FLASH FLOOD').length+' flash flood reports'
 let w=size.value*2.097,B={}
 for(let r of a)(B[[Math.floor(X(r.x)/w),Math.floor(Y(r.y)/w)]]??=[]).push(r)
 let html=base
@@ -78,7 +152,7 @@ const fields={usf:'CREST unit flow',soil:'CREST max saturation',rate:'Precipitat
 const panel=document.getElementById('predictors')
 function renderSnapshot(r){
  panel.replaceChildren()
- if(!r?.snapshot)return
+ if(!r||(!r.snapshot&&!timeline))return
  const title=document.createElement('h3')
  title.textContent='MRMS at report time · '+r.place
  panel.append(title)
@@ -89,16 +163,16 @@ function renderSnapshot(r){
   const btn=document.createElement('button')
   btn.textContent=k+' km'
   if(k===rad)btn.className='active'
-  btn.onclick=()=>{rad=k;show(chosen)}
+  btn.onclick=()=>{rad=k;if(timeline){renderSnapshot(r);buildChart();seek(frame)}else show(chosen)}
   panel.append(btn)
  }
  const exportBtn=document.createElement('button')
- exportBtn.textContent='Export snapshots ('+list.filter(x=>x.snapshot).length+' reports)'
+ exportBtn.textContent='Export LSR snapshots ('+list.filter(x=>x.snapshot).length+' reports)'
  exportBtn.onclick=saveSnapshots
- panel.append(exportBtn)
+ if(r.snapshot)panel.append(exportBtn)
  const table=document.createElement('table')
  for(const row of [['Product','Max','P90','UTC','Age','Cells'],...Object.entries(fields).map(([k,label])=>{
-  const s=r.snapshot[k]
+  const s=r.snapshot?.[k]
   if(!s)return [label,'—','—','—','—','—']
   const [max,p90,n,total]=s.values[rad]
   const format=v=>v==null?'—':v.toFixed(2)+' '+s.unit
@@ -107,13 +181,14 @@ function renderSnapshot(r){
   const tr=table.insertRow()
   row.forEach(value=>tr.insertCell().textContent=value)
   const key=Object.keys(fields).find(k=>fields[k]===row[0])
-  if(key&&rasterData[r.id]?.[key]){
+  if(key&&(timeline?.layers[key]||rasterData[r.id]?.[key])){
    tr.tabIndex=0
    tr.title='View '+row[0]+' grid'
    tr.onclick=()=>{
-    spatialView(r,true)
-    product.value=key
-    loadLayer()
+    seriesKey=key
+    if(!focused)spatialView(r,true)
+    else if(timeline){setField(key)}
+    else{product.value=key;loadLayer()}
     el('inspect').scrollIntoView({block:'start'})
    }
    tr.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();tr.click()}}
@@ -131,23 +206,19 @@ function saveSnapshots(){
  }
  downloadRows(a,'MOB-MRMS-snapshots.csv')
 }
-function show(r){chosen=r;spatialView(r,focused);renderSnapshot(r);chart.innerHTML='';detail.replaceChildren();document.querySelector('#rows .active')?.classList.remove('active');if(!r){detail.textContent='No matches. Reset filters to start over.';return}
+function show(r){chosen=r;chart.innerHTML='';spatialView(r,focused);if(!timeline)renderSnapshot(r);detail.replaceChildren();document.querySelector('#rows .active')?.classList.remove('active');if(!r){detail.textContent='No matches. Reset filters to start over.';return}
 document.getElementById('r'+r.id).classList.add('active')
 for(let [t,s] of [['small',r.type+'　/　'+r.time+' UTC'],['h3',r.place+' • '+r.county],['p',r.note||'No remarks'],['small',r.source+'　/　'+r.tags.join(' + ')+'　/　#'+r.id]]){let el=document.createElement(t);el.textContent=s;detail.append(el)}
 let info=document.createElement('p')
 info.textContent='Archive listing • '+(r.coverage||'Pending')+' (−6 h to +1 h)'
 detail.append(info)
-if(!r.series[rad])return
-const T=r.times?r.times.map(t=>t.slice(-4)):windowTimes
-const first=r.times?Number(T[0].slice(0,2))*60+Number(T[0].slice(2)):1080
-const mins=Number(r.time.slice(11,13))*60+Number(r.time.slice(14))
-
-let v=r.series[rad].map(x=>x[metric]),m=Math.ceil(Math.max(...v,1)/100)*100,x=i=>34+360*i/(v.length-1),y=n=>150-125*n/m,i=((mins-first+1440)%1440)/10
-chart.innerHTML='<b>FLASH CREST Maximum Unit Streamflow</b><br>'+[1,3,5].map(n=>'<button class="'+(rad===n?'active':'')+'" onclick="rad='+n+';show(chosen)">'+n+' km</button>').join('')+'<button onclick="metric=1-metric;show(chosen)">'+(metric?'P90':'Max')+' ⇄</button><br>cfs/smi • '+Math.min(...r.series[rad].map(s=>s[2]))+(r.total?'/'+r.total[rad]:'')+' min valid grid centers • UTC<svg viewBox="0 0 420 185"><path d="M34 25V150H394" stroke="#779599" fill="none"/><text x="0" font-size="12" y="30">'+m+'</text><text x="8" y="152">0</text><path stroke="#cd4b38" stroke-dasharray="4 3" d="M'+x(i)+' 14V150"/><polyline fill="none" stroke="#007a75" stroke-width="3" points="'+v.map((n,j)=>x(j)+','+y(n)).join(' ')+'"/>'+v.map((n,j)=>'<circle cx="'+x(j)+'" cy="'+y(n)+'" r="3" fill="#007a75"><title>'+(r.times?r.times[j].slice(0,8)+' ':'')+T[j]+'Z • '+n+' cfs/smi</title></circle>'+(j%Math.ceil(v.length/6)?'':'<text font-size="13" x="'+(x(j)-17)+'" y="173">'+T[j]+'</text>')).join('')+'</svg>Dashed line = LSR valid time. Hover for values. Grid times do not establish availability.<br>Peak in displayed window <b>'+Math.max(...v)+' cfs/smi at '+T[v.indexOf(Math.max(...v))]+'Z</b>'
-let j=Math.floor(i)
-chart.innerHTML+='<br>Last grid at or before report • '+T[j]+'Z · <b>'+v[j]+' cfs/smi</b>'
-
-if(j>=3)chart.innerHTML+='<br>30-min change ending '+T[j]+'Z • <b>'+ (v[j]-v[j-3]).toFixed(1)+'</b> cfs/smi'
+if(!focused&&r.series[rad]){
+ const view=document.createElement('button')
+ view.className='primary'
+ view.textContent='Open synchronized replay'
+ view.onclick=()=>spatialView(r,true)
+ chart.append(view)
+}
 }
 function save(){
 const a=[['id','timeUTC','lat','lon','place','county','type','source','remark','cues','archive','radiusKm','statistic','gridUTC','CREST_cfs_per_smi','change30_cfs_per_smi','valid_cells','total_cells']]
@@ -184,6 +255,7 @@ function shade(v,stops){
  return stops.at(-1)[1]
 }
 function spatialView(r,open){
+ pause();timeline=null;pendingId=null
  const data=rasterData[r?.id]
  el('openLayer').hidden=!data
  focused=!!(open&&data)
@@ -191,37 +263,45 @@ function spatialView(r,open){
  el('inspect').hidden=!focused
  requestNo++
  if(!focused){
-  el('availability').textContent=r&&!data?'No spatial extraction for this report. Open an April or June replay to inspect grids.':''
+  renderSnapshot(r);el('chart').replaceChildren();el('availability').textContent=r&&!data?'No spatial extraction for this report. Open an April or June replay to inspect grids.':''
   return
  }
- if(focusId!==r.id){zoom=1;focusId=r.id}
+ if(focusId!==r.id){zoom=1;focusId=r.id;el('numbers').checked=false}
  const old=product.value
  product.replaceChildren()
  for(const k of Object.keys(layerNames))if(data[k])product.add(new Option(layerNames[k],k))
  product.value=data[old]?old:'usf'
- loadLayer()
+ openHistory(r)
 }
 async function loadLayer(){
  const id=++requestNo,k=product.value,r=chosen
  pixels=null
- activeLayer=rasterData[r.id][k]
+ if(timeline){
+  const layer=timeline.layers[k],ref=layer.refs[frame]
+  activeLayer=[shortDate(ref),layer.unit,layer.frames[ref]?.[1]]
+ }else activeLayer=rasterData[r.id][k]
  const family=k.replace(/[0-9]/g,'')
  activeScale=scales[family]
  el('loc').textContent=r.place+' • '+r.time+' UTC report'
- el('layerTime').textContent=activeLayer[0]+' UTC grid · '+activeLayer[1]+(k==='change'?' · Fixed-cell difference':'')
+ el('layerTime').textContent=activeLayer[0]+' UTC grid · '+activeLayer[1]+(timeline?' · '+toMin(timeline.times[frame],timeline.layers[k].refs[frame])+' min before cursor':'')+(k==='change'?' · Fixed-cell difference':'')
  el('probe').textContent='Reading grid…'
  ctx.clearRect(0,0,768,672)
- try{
- const bytes=Uint8Array.from(atob(activeLayer[2]),x=>x.charCodeAt(0))
- const buf=await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()
- if(id!==requestNo)return
- pixels=new Int32Array(buf)
  const min=activeScale[0][0],max=activeScale.at(-1)[0],pct=v=>100*(v-min)/(max-min)+'%'
  el('ramp').style.background='linear-gradient(to right,'+activeScale.map(([v,c])=>c+' '+pct(v)).join(',')+')'
  const marks={usf:[0,200,400,600,1000,2000],rate:[0,1,2,4,6,8,12],qpe:[0,1,2,4,6,8,12,16],change:[-300,-200,-100,0,100,200,300],ffg:[0,50,100,150,200,300],soil:[0,25,50,75,100],ari:[0,50,100,250,500]}[family]
  el('ticks').innerHTML=marks.map(v=>'<span style="left:'+pct(v)+'">'+v+'</span>').join('')
  el('scaleNote').textContent=(['soil','ffg','ari'].includes(family)?'Research scale':'Toolkit scale')+' · Gray hatch = missing · Yellow = county boundaries · Ring = '+rad+' km'
- el('probe').textContent='Hover or tap any grid cell for its value.'
+ if(!activeLayer[2]){
+  el('probe').textContent='No grid for this time'
+  ctx.fillStyle='#b5c6d8';ctx.font='18px Poppins';ctx.fillText('No grid for this time',230,336)
+  return
+ }
+ try{
+ const bytes=Uint8Array.from(atob(activeLayer[2]),x=>x.charCodeAt(0))
+ const buf=await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()
+ if(id!==requestNo)return
+ pixels=new Int32Array(buf)
+ el('probe').textContent='Hover or tap for a grid value.'
  paintGrid()
  }catch(err){if(id===requestNo)el('probe').textContent='Grid decoding failed. Open in a current browser.'}
 }
@@ -240,7 +320,7 @@ function paintGrid(){
   if(missing){ctx.strokeStyle='#526070';ctx.beginPath();ctx.moveTo(u,v+dy);ctx.lineTo(u+dx,v);ctx.stroke()}
   if(zoom>=2){ctx.strokeStyle='#ffffff33';ctx.strokeRect(u,v,dx,dy)}
   if(zoom>=4&&!missing&&el('numbers').checked){
-   ctx.font='bold 13px system-ui';ctx.textAlign='center';ctx.lineWidth=3;ctx.strokeStyle='#000';ctx.fillStyle='#fff'
+   ctx.font='600 13px Poppins';ctx.textAlign='center';ctx.lineWidth=3;ctx.strokeStyle='#000';ctx.fillStyle='#fff'
    const label=(raw/100).toFixed(Math.abs(raw)>=10000?0:2)
    ctx.strokeText(label,u+dx/2,v+dy/2,dx-4);ctx.fillText(label,u+dx/2,v+dy/2,dx-4);ctx.lineWidth=1
   }
@@ -262,9 +342,265 @@ function probeGrid(e){
  el('probe').textContent=(raw===-2147483648?'Missing':(raw/100).toFixed(2)+' '+activeLayer[1])+'  ·  '+(chosen.y+(23.5-j)*.01).toFixed(3)+'°N  '+(-chosen.x+(31.5-i)*.01).toFixed(3)+'°W'
 }
 canvas.onpointermove=canvas.onpointerdown=probeGrid
-product.onchange=loadLayer
+product.onchange=()=>setField(product.value)
+el('markPeak').onchange=paintGrid
 el('numbers').onchange=()=>{if(el('numbers').checked)zoom=Math.max(4,zoom);paintGrid()}
 function magnify(n){zoom=Math.max(1,Math.min(8,zoom*n));paintGrid()}
+
+// UTC target times coordinate all panels. Repeated native times represent held grids.
+const bundles=new Map()
+let timeline=null,frame=0,playTimer=null,seriesKey='usf',pendingId=null
+const clockLabel=iso=>iso.slice(11,16)
+const shortDate=iso=>iso.slice(5,10)+' '+clockLabel(iso)
+const toMin=(a,b)=>Math.round((Date.parse(a)-Date.parse(b))/60000)
+const relative=m=>m===0?'LSR time':Math.abs(m)+' min '+(m<0?'before':'after')+' LSR'
+const familyOf=k=>k.replace(/[0-9]/g,'')
+function registerHistory(id,data){
+ bundles.set(id,data)
+ if(chosen?.id===id&&focused&&pendingId===id)useHistory(data)
+}
+function openHistory(r){
+ pause()
+ timeline=null
+ pendingId=r.id
+ el('timeControls').hidden=true
+ el('chart').textContent='Loading archived time series…'
+ ctx.clearRect(0,0,768,672)
+ pixels=null
+ el('loc').textContent=r.place
+ el('layerTime').textContent='Loading…'
+ el('probe').textContent=''
+ if(bundles.has(r.id)){useHistory(bundles.get(r.id));return}
+ const s=document.createElement('script')
+ s.src='playback/'+r.id+'.js'
+ s.onerror=()=>{
+  if(chosen?.id!==r.id||!focused)return
+  el('chart').textContent='Playback file unavailable. Open the GitHub Pages viewer or keep the playback folder beside index.html. The map shows the report snapshot.'
+  loadLayer()
+ }
+ document.head.append(s)
+}
+function useHistory(data){
+ timeline=data
+ renderSnapshot(chosen)
+ pendingId=null
+ const keys=Object.keys(data.layers)
+ if(!keys.includes(seriesKey))seriesKey='usf'
+ product.replaceChildren()
+ for(const k of Object.keys(layerNames))if(keys.includes(k))product.add(new Option(layerNames[k],k))
+ product.value=seriesKey
+ frame=data.report
+ el('timeControls').hidden=false
+ el('scrub').max=data.times.length-1
+ el('timeEnds').innerHTML='<span>'+shortDate(data.times[0])+'</span><span>UTC</span><span>'+shortDate(data.times.at(-1))+'</span>'
+ buildChart()
+ seek(frame)
+}
+function setField(k){
+ pause()
+ seriesKey=k
+ product.value=k
+ if(!timeline){loadLayer();return}
+ buildChart()
+ seek(frame)
+}
+function pause(){
+ clearInterval(playTimer);playTimer=null
+ el('play').textContent='▶ Play'
+}
+function autoplay(){
+ if(playTimer){pause();return}
+ if(!timeline)return
+ if(frame>=timeline.times.length-1)seek(0)
+ el('play').textContent='Ⅱ Pause'
+ playTimer=setInterval(()=>{
+  if(!timeline||frame>=timeline.times.length-1){pause();return}
+  seek(frame+1)
+  if(frame===timeline.times.length-1)pause()
+ },Number(el('speed').value))
+}
+function go(n){pause();seek(n)}
+function seek(n){
+ if(!timeline)return
+ frame=Math.max(0,Math.min(timeline.times.length-1,Number(n)))
+ const target=timeline.times[frame],m=toMin(target,timeline.times[timeline.report])
+ el('scrub').value=frame
+ el('clock').textContent=shortDate(target)+' UTC'
+ el('offset').textContent=relative(m)
+ el('back').disabled=frame===0
+ el('next').disabled=frame===timeline.times.length-1
+ renderTrends()
+ loadLayer()
+}
+function statAt(key,j){
+ const layer=timeline.layers[key]
+ return layer.frames[layer.refs[j]]?.[0][[1,3,5].indexOf(rad)]||[null,null,0]
+}
+function displayValue(v){return v==null?'—':Number(v).toFixed(2)}
+function valuesFor(k){return timeline.times.map((_,j)=>statAt(k,j)[metric])}
+function beforePeak(k){
+ const vals=valuesFor(k)
+ let best=-1
+ const layer=timeline.layers[k]
+ for(let i=0;i<vals.length;i++){
+  if(layer.refs[i]>=timeline.times[timeline.report]||i>timeline.report||vals[i]==null)continue
+  if(best<0||vals[i]>vals[best])best=i
+ }
+ if(best>=0&&vals[best]===0&&vals.every(v=>v==null||v===0))return -1
+ return best
+}
+function buildChart(){
+ const key=seriesKey,layer=timeline.layers[key]
+ const chart=el('chart')
+ chart.innerHTML='<div class="flex switches"><b id="chartTitle"></b><select aria-label="Spatial statistic" id="statistic"><option>Max</option><option>P90</option></select><select id="distance" aria-label="Sampling radius"><option value="1">1 km</option><option value="3">3 km</option><option value="5">5 km</option></select></div>'+
+ '<div class="flex"><span id="reading"></span><span class="minor" id="support"></span></div>'+
+ '<svg id="trace" viewBox="0 0 560 222" aria-label="Time series. Select a point to move the map."></svg>'+
+ '<div id="traceNote" class="minor">Cyan line = selected time · Dashed orange = LSR time</div>'+
+ '<button id="peak"></button><p class="minor">An earlier peak may reflect reporting delay. LSR time does not establish onset or warning lead time.</p>'+
+ '<h3>Product trends</h3><div class="minor">Select a row to change the map and chart. Peak buttons show minutes before the LSR. Rows use independent vertical ranges and product colors.</div>'+
+ '<div id="trendWrap"><table id="trendRows"><thead><tr><th>Product</th><th>Trend</th><th>Value</th><th>Grid UTC</th><th>Prior peak</th></tr></thead><tbody></tbody></table></div><button id="csvSeries">Export trends CSV</button>'
+ el('chartTitle').textContent=layerNames[key]
+ el('distance').value=rad
+ el('statistic').selectedIndex=metric
+ el('distance').onchange=()=>{rad=Number(el('distance').value);renderSnapshot(chosen);buildChart();seek(frame)}
+ el('statistic').onchange=()=>{metric=el('statistic').selectedIndex;buildChart();seek(frame)}
+ el('csvSeries').onclick=exportSeries
+ const best=beforePeak(key)
+ el('peak').disabled=best<0
+ el('peak').textContent=best<0?'No distinct earlier peak':'Jump to earlier maximum · '+displayValue(statAt(key,best)[metric])+' '+layer.unit+' · '+shortDate(layer.refs[best])+'Z · '+relative(toMin(layer.refs[best],timeline.times[timeline.report]))
+ el('peak').onclick=()=>go(best)
+ for(const k of Object.keys(layerNames)){
+  if(!timeline.layers[k])continue
+  const row=el('trendRows').tBodies[0].insertRow()
+  row.id='trend-'+k;row.tabIndex=0
+  row.className=k===key?'selected':''
+  row.insertCell().textContent=layerNames[k]
+  row.insertCell().innerHTML='<svg viewBox="0 0 170 26" preserveAspectRatio="none"></svg>'
+  row.insertCell();row.insertCell()
+  const peakCell=row.insertCell(),peak=beforePeak(k),item=timeline.layers[k]
+  if(peak<0)peakCell.textContent='—'
+  else{
+   const btn=document.createElement('button')
+   const stamp=item.refs[peak]
+   btn.textContent='−'+(-toMin(stamp,timeline.times[timeline.report]))+'m'
+   btn.title=displayValue(statAt(k,peak)[metric])+' '+item.unit+' · '+shortDate(stamp)+' UTC'
+   btn.onclick=e=>{e.stopPropagation();setField(k);go(peak)}
+   btn.onkeydown=e=>e.stopPropagation()
+   peakCell.append(btn)
+  }
+  row.onclick=()=>setField(k)
+  row.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();setField(k)}}
+ }
+ const nearest=e=>{
+  const b=el('trace').getBoundingClientRect()
+  const px=(e.clientX-b.left)*560/b.width
+  const times=timeline.times
+  const minutes=(px-55)/487*toMin(times.at(-1),times[0])
+  return times.reduce((best,t,i)=>Math.abs(toMin(t,times[0])-minutes)<Math.abs(toMin(times[best],times[0])-minutes)?i:best,0)
+ }
+ el('trace').onpointerdown=e=>go(nearest(e))
+ el('trace').onpointermove=e=>{
+  const j=nearest(e)
+  if(e.buttons===1&&frame!==j)go(j)
+  el('traceNote').textContent=shortDate(timeline.times[j])+' UTC  ·  '+displayValue(statAt(key,j)[metric])+' '+layer.unit+'  ·  '+relative(toMin(timeline.times[j],timeline.times[timeline.report]))
+ }
+ el('trace').onpointerleave=()=>el('traceNote').textContent='Cyan line = selected time · Dashed orange = LSR time'
+}
+function plot(k,big){
+ const vals=valuesFor(k),times=timeline.times,layer=timeline.layers[k]
+ const good=vals.filter(v=>v!=null)
+ const low=Math.min(0,...good),high=Math.max(0,...good)+(Math.max(0,...good)===low?1:0)
+ const left=big?55:2,w=big?487:166,top=big?23:3,h=big?151:20
+ const x=j=>left+w*toMin(times[j],times[0])/toMin(times.at(-1),times[0])
+ const y=v=>top+h*(high-v)/(high-low)
+ const color=v=>shade(v,scales[familyOf(k)])
+ let svg=''
+ if(big){
+  for(let n=0;n<5;n++){
+   const v=low+n*(high-low)/4
+   svg+='<path stroke="#243349" d="M55 '+y(v)+'h487"/><text x="48" text-anchor="end" y="'+(y(v)+4)+'">'+v.toFixed(high-low>100?0:high-low>10?1:2)+'</text>'
+  }
+  const every=Math.ceil((times.length-1)/6)
+  for(let i=0;i<times.length;i+=every)svg+='<text x="'+x(i)+'" y="211" text-anchor="middle">'+clockLabel(times[i])+'</text>'
+ }
+ let path=''
+ for(let j=0;j<vals.length;j++){
+  const v=vals[j]
+  if(v==null)continue
+  const prev=vals[j-1]
+  if(prev!=null){
+   const d='M'+x(j-1)+' '+y(prev)+(k==='qpe3'||k==='qpe6'?'H'+x(j)+'V'+y(v):'L'+x(j)+' '+y(v))
+   const width=big?3.4:2
+   const seg=(d,c)=>'<path d="'+d+'" stroke="'+c+'" stroke-width="'+width+'" stroke-linecap="round" fill="none"/>'
+   svg+='<path d="'+d+'" stroke="#718296" stroke-width="'+(width+1.2)+'" fill="none"/>'
+   if(k==='qpe3'||k==='qpe6'){
+    path+=seg('M'+x(j-1)+' '+y(prev)+'H'+x(j),color(prev))+seg('M'+x(j)+' '+y(prev)+'V'+y(v),color(v))
+   }else{
+    const count=big?6:1
+    for(let step=0;step<count;step++){
+     const point=u=>(x(j-1)+(x(j)-x(j-1))*u)+' '+y(prev+(v-prev)*u)
+     path+=seg('M'+point(step/count)+'L'+point((step+1)/count),color(prev+(v-prev)*(step+.5)/count))
+    }
+   }
+  }
+  if(big){
+   const l=j?(x(j-1)+x(j))/2:x(j),right=j===vals.length-1?x(j):(x(j)+x(j+1))/2
+   path+='<rect x="'+l+'" width="'+(right-l+.2)+'" y="183" height="9" fill="'+color(v)+'"/><circle cx="'+x(j)+'" cy="'+y(v)+'" r="2.7" fill="'+color(v)+'"/>'
+  }
+ }
+ svg+=path
+ const eventX=x(timeline.report)
+ svg+='<path stroke="#ffbc70" stroke-dasharray="4 3" d="M'+eventX+' '+top+'v'+(h+(big?18:0))+'"/>'
+ if(big)svg+='<text class="event" text-anchor="middle" x="'+eventX+'" y="15">LSR</text>'
+ return svg+'<g class="cursor"></g>'
+}
+function renderTrends(){
+ const k=seriesKey,s=statAt(k,frame)
+ const summary=panel.querySelector('table')
+ if(summary){
+  panel.querySelector('h3').textContent='MRMS at cursor · '+chosen.place
+  panel.querySelector('p').textContent=shortDate(timeline.times[frame])+' UTC · '+rad+' km · Age is measured from the cursor to the native grid time.'
+  Object.keys(fields).forEach((key,i)=>{
+   const tr=summary.rows[i+1],layer=timeline.layers[key]
+   if(!tr||!layer)return
+   const ref=layer.refs[frame],v=statAt(key,frame)
+   tr.classList.toggle('selected',key===k)
+   tr.cells[1].textContent=displayValue(v[0])+' '+layer.unit
+   tr.cells[2].textContent=displayValue(v[1])+' '+layer.unit
+   tr.cells[3].textContent=v[0]==null?'—':clockLabel(ref)
+   tr.cells[4].textContent=v[0]==null?'—':toMin(timeline.times[frame],ref)+'m'
+   tr.cells[5].textContent=v[2]+'/'+timeline.cells[[1,3,5].indexOf(rad)]
+  })
+ }
+ el('reading').textContent=displayValue(s[metric])+' '+timeline.layers[k].unit
+ el('support').textContent=s[2]+' / '+timeline.cells[[1,3,5].indexOf(rad)]+' valid cells'
+ for(const key in timeline.layers){
+  const row=el('trend-'+key),layer=timeline.layers[key]
+  const n=statAt(key,frame)[metric]
+  row.cells[2].textContent=displayValue(n)+' '+layer.unit
+  row.cells[3].textContent=n==null?'—':clockLabel(layer.refs[frame])
+  function paint(svg,big){
+   if(!svg.firstChild)svg.innerHTML=plot(key,big)
+   const times=timeline.times
+   const x=(big?55:2)+(big?487:166)*toMin(times[frame],times[0])/toMin(times.at(-1),times[0])
+   svg.querySelector('.cursor').innerHTML='<path stroke="#68fff3" stroke-width="1.7" d="M'+x+' '+(big?18:0)+'v'+(big?176:26)+'"/>'
+  }
+  paint(row.querySelector('svg'),false)
+  if(key===k)paint(el('trace'),true)
+ }
+}
+function exportSeries(){
+ const a=[['reportID','reportUTC','targetUTC','gridUTC','minutesFromReport','product','unit','radiusKm','max','p90','validCells','totalCells']]
+ for(const [key,layer] of Object.entries(timeline.layers))timeline.times.forEach((t,j)=>a.push([chosen.id,timeline.times[timeline.report],t,layer.refs[j],toMin(layer.refs[j],timeline.times[timeline.report]),key,layer.unit,rad,...statAt(key,j).map(v=>v??''),timeline.cells[[1,3,5].indexOf(rad)]]))
+ downloadRows(a,'MOB-trends-'+chosen.id+'.csv')
+}
+el('play').onclick=autoplay
+el('speed').onchange=()=>{if(playTimer){pause();autoplay()}}
+el('scrub').oninput=e=>go(e.target.value)
+el('back').onclick=()=>go(frame-1)
+el('next').onclick=()=>go(frame+1)
+el('eventTime').onclick=()=>go(timeline.report)
+el('startTime').onclick=()=>go(0)
 
 draw()
 </script>

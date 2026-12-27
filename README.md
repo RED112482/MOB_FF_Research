@@ -1,12 +1,37 @@
 # MOB Flood Lab
 
-Retrospective flood research for the Mobile/Pensacola forecast area. Download the raw index.html and open it locally. All data are embedded. For GitHub Pages, use main and the repository root.
+Retrospective flood research for the Mobile/Pensacola forecast area. Open the GitHub Pages site or download and extract the full repository, then open index.html in a modern browser. Keep the playback directory beside index.html. For GitHub Pages use main and the repository root. The single HTML file alone contains report snapshots and the density map but lacks playback.
+
+## Synchronized MRMS replay
+
+Select April 7, 2025 for 11 reports with up to six hours before and one hour after each LSR. Select June 19, 2023 for 14 reports with the shorter shared 1800–2030 UTC case window. All 25 have 12 MRMS fields plus the 30-minute change in CREST unit streamflow.
+
+1. Select a product above the map or select a trend row. The map, legend, color-scaled line, cursor and table share a clock. Switch between the neighborhood maximum and P90, and between 1, 3 and 5 km. **Mark radius max** outlines one maximum cell even if P90 is selected.
+2. Drag the slider, click the main chart, step one frame at a time or play at 0.5–4×. Start returns to the first frame. LSR time returns to the report. The orange dashed line marks the LSR. The cyan line marks the selected time. Each small trend has its own vertical range.
+3. Select a **Prior peak** button to move to the highest sampled value of that product strictly before the LSR. Ties select the earliest sampled frame. The displayed offset is the difference between native grid valid time and LSR time. An hourly product valid before the start of the window can appear on the first frame. Do not interpret a peak as flood onset, causation, product delivery time or warning lead. The first sample can already be on the falling limb.
+4. Use **Export trends CSV** for all fields and times at the active radius. Rows retain target UTC, native UTC, offset, unit, both statistics and cell counts. For independent frame counts deduplicate repeated native times within each product and report.
+
+Frames are sampled at 10-minute targets plus the exact report minute. Each uses the latest scheduled product time at or before the target. The two-minute products are subsampled. Short-lived maxima between samples can be missed. Hourly 3 h and 6 h QPE are held until the next hourly grid. Playback advances by frame, so the extra LSR frame can be less than ten minutes from a neighbor. Connecting lines guide the eye. Missing values leave gaps. Only the largest positive or least negative fixed-cell change is selected in Max mode.
+
+### Rebuilding playback
+
+Use the Python/GDAL environment described below. The bundle builder reads the embedded reports, uses the regional grid cache and writes one JavaScript data file per report. It does not change the original CSVs. Run the plan before downloading. The two included cases use 940 distinct product grids including earlier CREST frames for fixed-cell changes.
+
+```sh
+/usr/bin/python3 playback.py --plan
+/usr/bin/python3 playback.py --download --workers 3
+/usr/bin/python3 -m unittest test_engine test_predictors test_playback
+```
+
+Use --date YYYY-MM-DD to rebuild one report date. Without --download the script only uses local arrays. By default an absent grid stops the rebuild. Use --allow-gaps only for exploratory partial cases. The tests validate the complete published cases, including time alignment and recalculation of spatial statistics from decompressed map cells.
+
+Poppins Latin regular and semibold are embedded from Fontsource under the [SIL Open Font License](Poppins-OFL.txt).
 
 The heat map includes 675 WFO MOB Local Storm Reports on 141 UTC dates from the supplied 2016–2026 extract. Toggle between reports and dates, select a cell and export matching rows. Keyword cues require human review. Counts depend on exposure and reporting practices.
 
 ## June 19, 2023 replay
 
-Select Replay to inspect 14 reports and 16 NOAA MRMS FLASH CREST maximum unit streamflow grids from 1800–2030 UTC. Change the radius or switch between the maximum and spatial 90th percentile. The dashed line marks the report valid time. The 30-minute difference ends at the last grid time at or before the report. Grid availability can lag valid time. Peaks may occur after the report.
+Select Replay to inspect 14 reports and 16 NOAA MRMS FLASH CREST maximum unit streamflow grids from 1800–2030 UTC. Change the radius or switch between the maximum and spatial 90th percentile. The dashed line marks the report valid time. The 30-minute difference ends at the last grid time at or before the cursor. Grid availability can lag valid time. Peaks may occur after the report.
 
 Values use cfs/smi (cubic feet per second per square mile). Multiply native m³/s/km² by 1.609344² / 0.3048³ before rounding. CSV columns include UTC and units. Empty fields mean no replay data.
 
@@ -69,8 +94,8 @@ Use the same Python and GDAL environment as the CREST engine. Run from the repos
 
 Select a density cell with an extracted report, open a replay or choose a report from the list. The product selector and clickable snapshot rows switch the report-centered grid. Use +/− for 1× to 8× zoom, toggle Values for grid labels at 4× or higher, and hover or tap for cell-center coordinates and the numeric value. The white dot marks the LSR. The dashed ring follows the sampling radius. Yellow lines are approximate county outlines. Gray hatching denotes missing cells.
 
-The offline map uses 64 × 48 native 0.01° cells, north up, centered on each report. Values are rounded to hundredths after unit conversion. Grid tiles require a browser supporting DecompressionStream. The April case includes all 12 snapshot products. June includes CREST unit streamflow. The change layer uses the difference at the same cell 30 minutes earlier when both frames are cached. It can differ from the time series change in a neighborhood maximum. Maps show a single scheduled grid at or before report time, independent of the time series peak. No spatial interpolation between reports is used.
+The offline map uses 64 × 48 native 0.01° cells, north up, centered on each report. Values are rounded to hundredths after unit conversion. Grid tiles require a browser supporting DecompressionStream. The standalone fallback includes April snapshots and June CREST. The playback directory contains the complete time series for both cases. The change layer uses the difference at the same cell 30 minutes earlier when both frames are cached. It can differ from the time series change in a neighborhood maximum. The selected grid is timestamped separately from the cursor. No spatial interpolation between reports is used.
 
 CREST, QPE, rain rate and CREST change use the [Toolkit color stops](https://github.com/RED112482/mrms-cusf-viewer/blob/81e865a8617ca7dc033523981d09192a84ab816e/app.py). Saturation, QPE/FFG and ARI use separate exploratory scales. Values beyond the legend use endpoint colors. The numeric probe retains the original range.
 
-Run /usr/bin/python3 spatial.py after embedding reports to regenerate the spatial layers from the regional cache. Missing snapshot grids are downloaded. Cache earlier CREST frames with extract.py to include changes. Rebuild the layers after refreshing data.
+Run /usr/bin/python3 spatial.py after embedding reports to regenerate the spatial layers from the regional cache. Missing snapshot grids are downloaded. Cache earlier CREST frames with extract.py to include changes. Rebuild spatial.py snapshots and playback.py bundles after refreshing data.
