@@ -64,3 +64,13 @@ Use the same Python and GDAL environment as the CREST engine. Run from the repos
 - Missing cells are excluded and counted. A blank sample is not zero. Grid timestamps and age in minutes are retained separately from report time. These are retrospective report-conditioned samples. No negative cases or delivery-time simulation are included.
 
 [April hourly QPE history](April-hourly.csv) contains the 3 h and 6 h fields at all 467 report-relative target times across the 11 reports, using 22 distinct product grids.
+
+## Spatial inspector
+
+Select a density cell with an extracted report, open a replay or choose a report from the list. The product selector and clickable snapshot rows switch the report-centered grid. Use +/− for 1× to 8× zoom, toggle Values for grid labels at 4× or higher, and hover or tap for cell-center coordinates and the numeric value. The white dot marks the LSR. The dashed ring follows the sampling radius. Yellow lines are approximate county outlines. Gray hatching denotes missing cells.
+
+The offline map uses 64 × 48 native 0.01° cells, north up, centered on each report. Values are rounded to hundredths after unit conversion. Grid tiles require a browser supporting DecompressionStream. The April case includes all 12 snapshot products. June includes CREST unit streamflow. The change layer uses the difference at the same cell 30 minutes earlier when both frames are cached. It can differ from the time series change in a neighborhood maximum. Maps show a single scheduled grid at or before report time, independent of the time series peak. No spatial interpolation between reports is used.
+
+CREST, QPE, rain rate and CREST change use the [Toolkit color stops](https://github.com/RED112482/mrms-cusf-viewer/blob/81e865a8617ca7dc033523981d09192a84ab816e/app.py). Saturation, QPE/FFG and ARI use separate exploratory scales. Values beyond the legend use endpoint colors. The numeric probe retains the original range.
+
+Run /usr/bin/python3 spatial.py after embedding reports to regenerate the spatial layers from the regional cache. Missing snapshot grids are downloaded. Cache earlier CREST frames with extract.py to include changes. Rebuild the layers after refreshing data.
