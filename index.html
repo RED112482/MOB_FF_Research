@@ -84,7 +84,45 @@ b,a,small{color:var(--teal)}small{font-size:12px}p{color:#d5e0ed}h3{font-size:17
 #peak{margin-left:0}
 </style>
 <header><small>WFO MOBILE / PENSACOLA</small><h1>MRMS Flood Impact Explorer</h1><span>2016–2026　 •　 Retrospective research only</span></header>
-<main><section><select id=yr><option value="">All years</option></select><select id=typ><option value="">Both report types</option><option>FLASH FLOOD</option><option>FLOOD</option></select><select id=county><option value="">All counties</option></select><select id=tag><option value="">All remark cues</option></select><input id=q placeholder="Search place or remarks"><button onclick="resetAll()">Reset</button><button class=primary onclick="resetAll(true)">Replay June 19, 2023</button><button class=primary onclick="resetAll('2025/04/07')">April 7, 2025 · 12 products</button><button onclick="resetAll('all')">All extracted reports</button>
+<nav id="tabs" class="flex"><button class="active">Explorer</button><button>Impact review</button><button>Peak timing</button></nav>
+<div id="research" hidden>
+<section id="review">
+<h2>Review reported impacts</h2>
+<p>Assign the highest impact supported by the remark. MRMS values stay hidden here. These research labels describe reported consequences and do not correspond to official warning categories.</p>
+<div class="flex"><select id="queue" aria-label="Review queue"><option value="all">All reports</option><option value="pilot">Replay cases</option><option value="pending">Unreviewed</option><option value="flagged">Flagged wording</option><option value="done">Reviewed</option></select><input id="findNote" placeholder="Search place, county, ID or text"><button id="labelCSV">Export all labels</button><span id="progress"></span></div>
+<div class="grid"><div><div id="reviewList"></div></div><div id="reviewCard">
+<h3 id="reviewPlace"></h3><small id="reviewMeta"></small><p id="remark"></p>
+<div id="levelButtons"></div>
+<label>Review notes<input id="reviewNote" placeholder="Uncertainty, correction or related report"></label>
+<div class="flex"><button class="primary" id="applyReview">Save &amp; next</button><button id="undoReview">Revert to provisional</button><button id="skipReview">Skip</button></div>
+<details id="evidence"><summary>Show provisional label and matched text</summary><p id="reason"></p></details>
+</div></div>
+<small id="localMessage">Reviews stay in this browser for this site. Export to retain a copy. The timing view uses your reviewed labels.</small>
+</section>
+<section id="timing">
+<h2>When did the strongest signal occur?</h2>
+<p>Compare the time of each product's highest sampled value within the report circle against LSR valid time. The two replay dates have different lookback periods. Select a date to compare reports within the same event.</p>
+<div class="flex"><select id="eventFilter" aria-label="Event date"><option value="">Both replay dates</option></select><select id="areaFilter" aria-label="County"><option value="">All replay counties</option></select><select id="levelFilter" aria-label="Impact"><option value="">All impact levels</option></select><select id="radiusFilter" aria-label="Radius"><option>1</option><option selected>3</option><option>5</option></select> km
+<label>Near LSR ±<select id="timeBand"><option>0</option><option selected>10</option><option>20</option><option>30</option><option>60</option></select> min</label>
+<label><input type="checkbox" id="removeEdge">Exclude boundary peaks</label>
+<button id="saveTiming">Export comparison</button></div>
+<h3 id="caseCount"></h3>
+<div id="keyTiming" class="flex"></div><p class="minor">Select a product row to see its breakdown. A tie spanning timing bins remains separate. Flat or missing series have no assigned peak. A boundary peak touches the first or last sampled grid and may be truncated.</p>
+<div class="grid"><div class="scroll" id="comparison"></div><div class="scroll"><h3 id="splitTitle"></h3><div id="split"></div></div></div>
+<h3>Report details</h3><div id="timingCases" class="scroll"></div>
+<p class="minor">Times use native grid validity. Negative offsets precede the report. Held hourly values count once. Earlier signals may reflect delayed reporting. Reports within a storm can be correlated or repeated. These counts cannot establish flood onset, causation or predictive skill.</p>
+</section></div>
+<style>
+#tabs{margin:10px 2%}#research{margin:0 2%}#reviewList{max-height:570px;overflow:auto}#reviewList button,#levelButtons button{display:block;width:97%;text-align:left;font-size:13px}
+#reviewCard{background:#0a1320;padding:18px;border-radius:10px}#reviewNote{width:96%}#remark{border-left:3px solid var(--teal);padding:12px;font-size:16px}#research details{margin:12px 0}
+.scroll{overflow:auto}#research table{width:100%;font-size:12px;border-collapse:collapse;margin:8px 0 18px}
+#research th,#research td{text-align:right;padding:8px 5px;border-bottom:1px solid var(--edge)}
+#research td:first-child,#research th:first-child{text-align:left}
+#research th{color:#b2c5d8;font-weight:400}#comparison tr[tabindex]{cursor:pointer}#comparison tr[tabindex]:hover,#comparison .picked{background:#1c394a}
+.dist{display:flex;min-width:94px;border-radius:3px;overflow:hidden;height:12px}#keyTiming span{padding-right:13px}#keyTiming i{display:inline-block;width:10px;height:10px;margin-right:6px;border-radius:3px}
+#timingCases button{margin:0;font-size:12px;color:var(--teal)}#progress{color:var(--teal)}
+</style>
+<main><section><select id=yr><option value="">All years</option></select><select id=typ><option value="">Both report types</option><option>FLASH FLOOD</option><option>FLOOD</option></select><select id=county><option value="">All counties</option></select><select id="impactFilter" aria-label="Impact filter"><option value="">All impacts</option></select><select id=tag><option value="">All remark cues</option></select><input id=q placeholder="Search place or remarks"><button onclick="resetAll()">Reset</button><button class=primary onclick="resetAll(true)">Replay June 19, 2023</button><button class=primary onclick="resetAll('2025/04/07')">April 7, 2025 · 12 products</button><button onclick="resetAll('all')">All extracted reports</button>
 <div id=stat></div><small>Remark cues are keyword matches. Review context for negation, threatened impacts and agency names. All dates assume UTC.</small></section>
 <div class=grid><section><div id="inspect" hidden>
 <button onclick="spatialView(chosen,false)">← Density map</button>
@@ -133,10 +171,10 @@ const windowTimes=T;let cell=null,replay=false,list=[],rad=3,metric=0,chosen
 const X=x=>(x+89.55)*200,Y=y=>(32.46-y)*233,colors=['#61bcbf','#56e4bb','#ffe382','#ff945d','#ff5166']
 let base=G.map(p=>'<polygon fill="#244760" stroke="#68849a" points="'+p.map(([x,y])=>X(x)+','+Y(y)).join(' ')+'"/>').join('')
 let labels=[[-88.04,30.69,'Mobile'],[-87.22,30.42,'Pensacola'],[-86.61,30.41,'Ft Walton'],[-88.56,31.15,'Lucedale'],[-87.79,31.51,'Jackson'],[-87.07,31.1,'Brewton'],[-87.52,31.91,'Camden'],[-86.48,31.31,'Andalusia']].map(([x,y,s])=>'<text pointer-events="none" font-size="14" fill="white" stroke="#102f46" stroke-width="3" paint-order="stroke" text-anchor="middle" x="'+X(x)+'" y="'+Y(y)+'">'+s+'</text>').join('')
-function resetAll(p=false){focused=!!p;replay=p===true?'2023/06/19':p;for(let e of [yr,typ,county,tag,q])e.value='';cell=null;draw()}
-for(let e of [yr,typ,county,tag,q,size,measure])e.oninput=()=>{if(e===yr)replay=false;cell=null;draw()}
+function resetAll(p=false){focused=!!p;replay=p===true?'2023/06/19':p;for(let e of [yr,typ,county,tag,impactFilter,q])e.value='';cell=null;draw()}
+for(let e of [yr,typ,county,tag,impactFilter,q,size,measure])e.oninput=()=>{if(e===yr)replay=false;cell=null;draw()}
 function draw(){
-let a=D.filter(r=>(!replay||(r.series[3]&&(replay==='all'||r.time.startsWith(replay))))&&r.time.startsWith(yr.value)&&(!typ.value||typ.value===r.type)&&(!county.value||county.value===r.county)&&(!tag.value||r.tags.includes(tag.value))&&(r.place+' '+r.note).toLowerCase().includes(q.value.toLowerCase()))
+let a=D.filter(r=>(!impactFilter.value||window.effectiveImpact(r.id)===Number(impactFilter.value))&&(!replay||(r.series[3]&&(replay==='all'||r.time.startsWith(replay))))&&r.time.startsWith(yr.value)&&(!typ.value||typ.value===r.type)&&(!county.value||county.value===r.county)&&(!tag.value||r.tags.includes(tag.value))&&(r.place+' '+r.note).toLowerCase().includes(q.value.toLowerCase()))
 stat.textContent=(replay?'MRMS replay　':'')+a.length+' reports　/　'+days(a)+(days(a)===1?' date　/　':' dates　/　')+a.filter(r=>r.type==='FLASH FLOOD').length+' flash flood reports'
 let w=size.value*2.097,B={}
 for(let r of a)(B[[Math.floor(X(r.x)/w),Math.floor(Y(r.y)/w)]]??=[]).push(r)
@@ -216,7 +254,7 @@ document.getElementById('r'+r.id).classList.add('active')
 for(let [t,s] of [['small',r.type+'　/　'+r.time+' UTC'],['h3',r.place+' • '+r.county],['p',r.note||'No remarks'],['small',r.source+'　/　'+r.tags.join(' + ')+'　/　#'+r.id]]){let el=document.createElement(t);el.textContent=s;detail.append(el)}
 let info=document.createElement('p')
 info.textContent='Archive listing • '+(r.coverage||'Pending')+' (−6 h to +1 h)'
-detail.append(info)
+detail.append(info);window.reportImpact?.(r)
 if(!focused&&r.series[rad]){
  const view=document.createElement('button')
  view.className='primary'
@@ -647,5 +685,10 @@ el('next').onclick=()=>go(frame+1)
 el('eventTime').onclick=()=>go(timeline.report)
 el('startTime').onclick=()=>go(0)
 
+</script>
+<script src="impact-data.js"></script>
+<script src="research.js"></script>
+<script>
+if(!window.effectiveImpact){document.getElementById('tabs').hidden=true;impactFilter.hidden=true}
 draw()
 </script>
