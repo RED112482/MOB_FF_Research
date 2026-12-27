@@ -7,15 +7,17 @@ import numpy as np
 gdal.UseExceptions()
 PRODUCT='FLASH_CREST_MAXUNITSTREAMFLOW_00.00'
 ROOT=f'https://noaa-mrms-pds.s3.amazonaws.com/CONUS/{PRODUCT}/'
-def url(t):
-    return ROOT+f'{t:%Y%m%d}/MRMS_{PRODUCT}_{t:%Y%m%d-%H%M%S}.grib2.gz'
-def fetch(t):
+def url(t,product=PRODUCT):
+    return ROOT.replace(PRODUCT,product)+f'{t:%Y%m%d}/MRMS_{product}_{t:%Y%m%d-%H%M%S}.grib2.gz'
+def fetch(t,product=PRODUCT):
     dest=Path(f'cache/{t:%Y%m%d%H%M}.npy')
+    if product!=PRODUCT: dest=dest.parent/product/dest.name
+    dest.parent.mkdir(exist_ok=True,parents=True)
     if dest.exists(): return dest
     try:
         with tempfile.TemporaryDirectory(dir='cache') as tmp:
             p=Path(tmp)/'grid'
-            subprocess.run(['curl','-fsSL','--max-time','60','--retry','2',url(t),'-o',str(p)+'.gz'],check=True)
+            subprocess.run(['curl','-fsSL','--max-time','60','--retry','2',url(t,product),'-o',str(p)+'.gz'],check=True)
             with gzip.open(str(p)+'.gz') as src,p.open('wb') as out:
                 shutil.copyfileobj(src,out)
             ds=gdal.Open(str(p))
@@ -35,5 +37,5 @@ def fetch(t):
             Path(str(p)+'.npy').replace(dest)
             return dest
     except Exception as e:
-        print(t,e,file=sys.stderr)
+        print(product,t,e,file=sys.stderr)
         return None

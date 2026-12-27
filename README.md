@@ -32,3 +32,35 @@ Install Python 3.10+, NumPy, curl and GDAL Python bindings with GRIB support. On
 - Run /usr/bin/python3 inventory.py to refresh coverage.csv and report badges. The initial NOAA prefix listing begins 2020-10-14 21:10 UTC. Recheck FIRST in inventory.py if the archive expands. Complete listings for 319 reports, partial for 14 and 342 before this source began. Object names alone do not verify usable grids.
 - Windows include every 10-minute grid inside [LSR − 6 h, LSR + 1 h], 42 or 43 frames. Changes are differences of spatial maxima over 10, 30 and 60 minutes, in cfs/smi. Missing endpoints stay blank. The maximizing pixel may change. Use offset_min and actual product latency to exclude unavailable information. Post-report samples are for diagnosis only.
 - This stage samples CREST at report locations. Unreported wet periods, other products and independent verification remain future work.
+
+## Multi-product extraction
+
+Open **April 7, 2025 · 12 products** and select a report. The table below the map shows the latest scheduled grid at or before the LSR for each field. Switch between 1, 3 and 5 km. Export snapshots for the filtered reports at that radius. The original CREST time series and export remain separate.
+
+[April snapshots](April-predictors.csv) include all three radii and source URLs. The archived fields used here follow the [NSSL operational GRIB table](https://www.nssl.noaa.gov/projects/mrms/operational/tables.php).
+
+| Field keys | Product | Grid interval | Display units |
+|---|---|---:|---|
+| usf | FLASH CREST maximum unit streamflow | 10 min | cfs/smi |
+| soil | FLASH CREST maximum soil saturation | 10 min | % |
+| rate | Precipitation rate | 2 min | in/h |
+| qpe1 | Radar-only 1 h QPE | 2 min | in |
+| qpe3, qpe6 | Radar-only 3 and 6 h QPE | 60 min | in |
+| ffg1, ffg3, ffg6 | FLASH QPE/FFG, 1, 3 and 6 h | 2 min | % |
+| ari1, ari3, ari6 | FLASH rainfall recurrence interval, 1, 3 and 6 h | 2 min | years |
+
+Use the same Python and GDAL environment as the CREST engine. Run from the repository root.
+
+```sh
+/usr/bin/python3 -m unittest test_engine test_predictors
+/usr/bin/python3 predictors.py --date 2025-04-07 --embed --output April-predictors.csv
+/usr/bin/python3 predictors.py --date 2025-04-07 --history --plan
+/usr/bin/python3 predictors.py --date 2025-04-07 --history --fields qpe3 qpe6 --output hourly.csv
+```
+
+- Snapshots use the report minute. History uses the same 10-minute target times as extract.py, within six hours before through one hour after each report. Each target is rounded down to the product schedule. Hourly values repeat across targets. Group by field and grid_utc to count distinct frames. Zero age does not establish operational availability.
+- Use --date repeatedly or --all. Apply --fields to restrict the run. Check --plan first. Product coverage varies by date. The CREST inventory does not establish coverage for other products. The history mode writes CSV only. --embed updates successfully decoded snapshots and retains any older snapshot on a failed download. Missing downloads cause exit code 2 after writing the CSV. Inspect status before use.
+- Source precipitation in mm and mm/h is divided by 25.4. QPE/FFG is stored on a percentage scale in the April grids (100 = guidance). Preserve the native scale and verify it when extending to other product versions. Maximum soil saturation is a modeled maximum, not an independent pre-storm observation. ARI describes rainfall, not the probability of a flood. Zero ARI is retained as coded. Maxima across fields may occur at different cells.
+- Missing cells are excluded and counted. A blank sample is not zero. Grid timestamps and age in minutes are retained separately from report time. These are retrospective report-conditioned samples. No negative cases or delivery-time simulation are included.
+
+[April hourly QPE history](April-hourly.csv) contains the 3 h and 6 h fields at all 467 report-relative target times across the 11 reports, using 22 distinct product grids.
