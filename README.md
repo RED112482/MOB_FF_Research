@@ -99,3 +99,9 @@ The offline map uses 64 × 48 native 0.01° cells, north up, centered on each re
 CREST, QPE, rain rate and CREST change use the [Toolkit color stops](https://github.com/RED112482/mrms-cusf-viewer/blob/81e865a8617ca7dc033523981d09192a84ab816e/app.py). Saturation, QPE/FFG and ARI use separate exploratory scales. Values beyond the legend use endpoint colors. The numeric probe retains the original range.
 
 Run /usr/bin/python3 spatial.py after embedding reports to regenerate the spatial layers from the regional cache. Missing snapshot grids are downloaded. Cache earlier CREST frames with extract.py to include changes. Rebuild spatial.py snapshots and playback.py bundles after refreshing data.
+
+## Window maxima
+
+**Window max** finds the highest sampled cell in the active 1, 3 or 5 km report circle across the whole displayed replay, including the period after the LSR. It stays independent of the cursor and P90 selection. Select the button above the prior peak or any product's Window max value to pause, jump to the earliest tied grid and highlight a maximum cell. The hollow teal circle appears on the Max chart. Prior peak follows the active statistic and uses only grids valid before the report.
+
+[Window maxima CSV](window-maxima.csv) includes all 25 reports, 13 fields and three radii. Regenerate with `python windowmax.py` after rebuilding playback. Offsets are grid time minus LSR time. Negative indicates before the report. Repeated hourly grids count once, including a held grid valid before the first cursor time. Ties use the earliest native time and first maximum cell in row-major order at stored precision. All maxima are from sampled frames only. They are retrospective summaries and should be excluded from predictive inputs when they include future information.
