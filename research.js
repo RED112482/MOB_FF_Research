@@ -12,6 +12,7 @@ function view(i){
  $('research').hidden=i===0
  $('review').hidden=i!==1
  $('timing').hidden=i!==2
+ $('crestLab').hidden=i!==3
  Array.from($('tabs').children).forEach((b,j)=>b.classList.toggle('active',j===i))
  if(i===1)reviewList()
  if(i===2)compare()

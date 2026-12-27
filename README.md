@@ -2,6 +2,35 @@
 
 Retrospective flood research for the Mobile/Pensacola forecast area. Open the GitHub Pages site or download and extract the full repository, then open index.html in a modern browser. Keep the playback directory beside index.html. For GitHub Pages use main and the repository root. The single HTML file alone contains report snapshots and the density map but lacks playback.
 
+## CREST study and post-event review
+
+Open **CREST study** for all reports with complete archive listings. The original Explorer and Peak timing pages remain scoped to their two multi-product replays. Keep the full project directory together for offline use.
+
+- [Findings and limitations](crest/analysis.md) · [Per-report peak data](crest/paired-peaks.csv) · [Group statistics and held-out impact scores](crest/results.json)
+- Choose a date, report and radius. Click the aligned traces, use the slider or jump to a peak. The chart shows operational CREST maximum unit streamflow and both fixed-cell changes. A table tracks which grid cell supplies the maximum at each time. Export the series as CSV or print the selected case. The area is centered on the LSR. Directional offsets in a text location do not change its supplied coordinates.
+- The filters in the study summary only change the paired timing comparison. The report selector retains all cases. The exploratory impact test is fixed at 3 km and uses the committed provisional labels, independent of browser edits.
+
+### Add a post-event case privately
+
+From a checkout with Python, NumPy, curl and GDAL as below, run this example. Specify a UTC reference time, latitude and negative longitude inside the regional grid. Local processing downloads regional analysis grids from NOAA. It does not upload the place name or report text.
+
+```sh
+/usr/bin/python3 event_case.py --utc 2025-04-07T03:51 --lat 31.03 --lon -87.49 --place Atmore --out atmore.json
+```
+
+Use **Open a new local event** in the CREST study tab. Select the generated file. The case stays in memory and does not enter cohort statistics. For an independent onset analysis, supply a verified impact time in place of LSR valid time. Do not interpret an estimated report time as confirmed onset. Only use files you generated or trust.
+
+### Reproduce the historical cohort
+
+```sh
+/usr/bin/python3 backfill.py --plan
+/usr/bin/python3 backfill.py --workers 4
+/usr/bin/python3 crest_study.py
+/usr/bin/python3 -m unittest test_crest_study test_playback test_engine test_impacts test_predictors
+```
+
+The backfill uses the complete rows in coverage.csv. It fetches the full replay plus three earlier frames to compute both changes from the first target. Allow about 4.3 GB for 4,438 cached regional arrays plus temporary files. Run the same command to retry missing frames. The published study requires a complete cache. Use --partial --out pilot only for explicitly incomplete exploratory runs. To extend the cohort beyond the supplied extract, regenerate the source catalog, coverage and impact labels together and verify stable IDs. No non-report control samples are included.
+
 ## Synchronized MRMS replay
 
 Select April 7, 2025 for 11 reports with up to six hours before and one hour after each LSR. Select June 19, 2023 for 14 reports with the shorter shared 1800–2030 UTC case window. All 25 have 12 MRMS fields plus the 30-minute change in CREST unit streamflow.

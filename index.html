@@ -84,7 +84,7 @@ b,a,small{color:var(--teal)}small{font-size:12px}p{color:#d5e0ed}h3{font-size:17
 #peak{margin-left:0}
 </style>
 <header><small>WFO MOBILE / PENSACOLA</small><h1>MRMS Flood Impact Explorer</h1><span>2016–2026　 •　 Retrospective research only</span></header>
-<nav id="tabs" class="flex"><button class="active">Explorer</button><button>Impact review</button><button>Peak timing</button></nav>
+<nav id="tabs" class="flex"><button class="active">Explorer</button><button>Impact review</button><button>Peak timing</button><button>CREST study</button></nav>
 <div id="research" hidden>
 <section id="review">
 <h2>Review reported impacts</h2>
@@ -111,7 +111,52 @@ b,a,small{color:var(--teal)}small{font-size:12px}p{color:#d5e0ed}h3{font-size:17
 <div class="grid"><div class="scroll" id="comparison"></div><div class="scroll"><h3 id="splitTitle"></h3><div id="split"></div></div></div>
 <h3>Report details</h3><div id="timingCases" class="scroll"></div>
 <p class="minor">Times use native grid validity. Negative offsets precede the report. Held hourly values count once. Earlier signals may reflect delayed reporting. Reports within a storm can be correlated or repeated. These counts cannot establish flood onset, causation or predictive skill.</p>
-</section></div>
+</section><section id="crestLab" hidden>
+<style>
+#crestLab{margin:0 0 18px}#crestLab h2{margin:0 0 8px}
+#crestLab select{max-width:100%}#crestLab .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin:14px 0}
+#crestLab .cards div,#crestPlot{background:#08121e;border:1px solid #26374a;border-radius:9px;padding:12px}
+#crestLab .cards strong{font-size:22px;display:block;color:#8deddc}#crestLab hr{border:0;border-top:1px solid #314356;margin:18px 0}
+#crestPlot svg{cursor:crosshair}#crestLab table{width:100%;font-variant-numeric:tabular-nums;font-size:13px;border-collapse:collapse}
+#crestLab td,#crestLab th{text-align:right;padding:7px;border-bottom:1px solid #283850}
+#crestLab td:first-child,#crestLab th:first-child{text-align:left}
+#crestLab button{font-size:13px}#crestLab p{max-width:1100px}
+#crestLab label{font-size:12px;color:#aabfd7}#crestLab .minor{font-size:12px}
+#casePosition{width:100%}#caseReport{background:#172638;padding:12px;border-radius:7px}
+@media print{body>*:not(#research),#research>*:not(#crestLab),#crestLab button,#crestLab details,#crestLab input,#crestLab .hidePrint{display:none!important}#crestLab{print-color-adjust:exact;-webkit-print-color-adjust:exact}#crestPlot{break-inside:avoid}}
+</style>
+<h2>CREST • Post-event analysis</h2>
+<p>Did the fastest rise occur before the highest unit streamflow? Compare 10- and 30-minute changes with the CREST level at the same report location. Each change is calculated at a fixed grid cell before taking the maximum across the circle.</p>
+<div class="flex">
+<label>Radius <select id="cRadius"><option value="1">1 km</option><option value="3" selected>3 km</option><option value="5">5 km</option></select></label>
+<label>Change interval <select id="cLag"><option value="30">30 minutes</option><option value="10">10 minutes</option></select></label>
+<label>Study group <select id="cGroup"><option value="all">All paired reports</option><option value="flash">Flash Flood only</option><option value="interior">Exclude edge peaks and timing flags</option></select></label>
+<a href="crest/paired-peaks.csv" download>Download peak data</a>
+</div>
+<div id="cCounts" class="cards"></div><div id="cText"></div>
+<details><summary>Impact test • Does the change improve the level-only model?</summary>
+<p>Among reports with classifiable remarks, compare how well the models distinguish provisional damage or life-safety labels from other reported impacts. Inputs use the last grid valid at least 30 minutes before the report. The 3 km test is fixed across the selectors above.</p>
+<div id="cModel"></div>
+</details>
+<hr>
+<h2>Case review</h2>
+<div class="flex hidePrint">
+<select id="cDay" aria-label="Report day"></select><select id="cReport" aria-label="Report"></select><button id="cExport">Export case CSV</button><button id="cPrint">Print case</button>
+</div>
+<details class="hidePrint"><summary>Open a new local event</summary>
+<p>Run event_case.py for a UTC time and point. Load the resulting JSON here. Local cases are excluded from the study statistics.</p>
+<input type="file" id="cImport" accept=".json"><span id="cError"></span>
+</details>
+<h3 id="caseTitle"></h3><p id="caseReport"></p>
+<div class="grid"><div id="crestPlot"><div id="plotBox"></div><input id="casePosition" type="range" min="0" aria-label="Case frame"><div id="caseClock"></div></div>
+<div><h3>At the cursor</h3><div class="scroll" id="cValues"></div>
+<h3>Window maxima</h3><div class="scroll" id="cPeaks"></div><p id="caseQC"></p>
+<div class="minor">Choose a peak to move the cursor. The marker shows the first highest value. Ties can extend beyond it. The maximum can move between cells. A change is expressed in cfs/smi over the stated interval.</div></div></div>
+<details><summary>Methods and limitations</summary>
+<p>Only consistently valid cells throughout the six hours before and one hour after the reference and the preceding 30 minutes are included. The first maxima are compared at 10-minute resolution. Flat series and nonpositive peak changes are excluded from paired results. Boundary peaks can be truncated. Reports are resampled in groups separated by gaps of more than 24 hours for 95% bootstrap intervals. Reports in the same group are not independent. The case list includes all extracted rows, including those excluded by the study group selector.</p>
+<p>LSR valid time is a reference, not independently verified onset or delivery time. An earlier maximum in a backward difference is partly expected from the shape of a rising curve. A retrospective maximum cannot be identified until the full window has passed. These results cannot estimate false alarms, flood probability or warning lead time.</p></details>
+</section>
+</div>
 <style>
 #tabs{margin:10px 2%}#research{margin:0 2%}#reviewList{max-height:570px;overflow:auto}#reviewList button,#levelButtons button{display:block;width:97%;text-align:left;font-size:13px}
 #reviewCard{background:#0a1320;padding:18px;border-radius:10px}#reviewNote{width:96%}#remark{border-left:3px solid var(--teal);padding:12px;font-size:16px}#research details{margin:12px 0}
@@ -688,6 +733,8 @@ el('startTime').onclick=()=>go(0)
 </script>
 <script src="impact-data.js"></script>
 <script src="research.js"></script>
+<script src="crest/study.js"></script>
+<script src="crest-ui.js"></script>
 <script>
 if(!window.effectiveImpact){document.getElementById('tabs').hidden=true;impactFilter.hidden=true}
 draw()
