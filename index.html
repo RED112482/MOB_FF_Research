@@ -117,15 +117,20 @@ b,a,small{color:var(--teal)}small{font-size:12px}p{color:#d5e0ed}h3{font-size:17
 </style>
 <h2>Impact review · Train the classifier</h2>
 <div class="flex"><button id="startLearn" class="primary">Start learning session</button><span id="trainStats"></span></div>
+<div id="bulkPanel" style="background:#102737;border:1px solid #275566;padding:10px 14px;border-radius:10px">
+<div class="flex"><button id="seedAll" class="primary"></button><button id="clearSeeds">Remove auto-filled labels</button><label><input type="checkbox" id="useSeeds" checked>Train with auto-filled labels</label></div>
+<small id="seedInfo" role="status"></small>
+<small>Applies to all unassigned reports, including those outside the current filter. Save &amp; next confirms or corrects one label. Removing auto-filled labels keeps your reviews.</small>
+</div>
 <details><summary>How the assistant learns</summary><p>Save a 0–4 label to teach the local model. Level 0 means insufficient evidence. Review all reports or start a session to prioritize disagreements and ambiguous wording. Each save or revert updates the suggestions. Hide suggestions for an independent review.</p>
 <p>The model compares single words and word pairs in remarks using TF-IDF and cosine similarity. Up to five nearby labeled examples vote. It excludes the current report and falls back to the original rules when evidence is weak. Similarity measures text overlap, not probability. Repeated reports and negation can mislead it. Only a saved human decision changes the effective label.</p>
 <button id="backup">Back up training JSON</button> <label>Merge backup <input id="importReviews" type="file" accept=".json"></label><p>Existing reviews win conflicts. Keep notes and exports local if they contain sensitive information.</p></details>
 <p>Assign the highest impact supported by the remark. MRMS values stay hidden here. These research labels describe reported consequences and do not correspond to official warning categories.</p>
-<div class="flex"><select id="queue" aria-label="Review queue"><option value="all">All reports</option><option value="learn">Learning session</option><option value="conflict">Model disagrees with rules</option><option value="pending">Unreviewed</option><option value="flagged">Flagged wording</option><option value="done">Reviewed</option></select><input id="findNote" placeholder="Search place, county, ID or text"><button id="labelCSV">Export all labels</button><span id="progress"></span></div>
+<div class="flex"><select id="queue" aria-label="Review queue"><option value="all">All reports</option><option value="learn">Learning session</option><option value="conflict">Model disagrees with rules</option><option value="auto">Auto-filled</option><option value="diff">Auto-fill differs from current suggestion</option><option value="pending">Unassigned</option><option value="flagged">Flagged wording</option><option value="done">Reviewed</option></select><input id="findNote" placeholder="Search place, county, ID or text"><button id="labelCSV">Export all labels</button><span id="progress"></span></div>
 <div class="grid"><div><div id="reviewList"></div></div><div id="reviewCard">
-<h3 id="reviewPlace"></h3><small id="reviewMeta"></small><p id="remark"></p>
+<h3 id="reviewPlace"></h3><small id="reviewMeta"></small><div id="labelState" style="color:#ffc983"></div><p id="remark"></p>
 <label><input id="blind" type="checkbox">Hide suggestions</label>
-<div id="assistantCard"><div id="suggestion"></div><p id="modelWhy"></p><details><summary>Similar reviewed reports</summary><div id="examples"></div></details><button id="useHint">Select suggested level</button></div>
+<div id="assistantCard"><div id="suggestion"></div><p id="modelWhy"></p><details><summary>Similar training reports</summary><div id="examples"></div></details><button id="useHint">Select suggested level</button></div>
 <div id="levelButtons"></div>
 <label>Review notes<input id="reviewNote" placeholder="Uncertainty, correction or related report"></label>
 <div class="flex"><button class="primary" id="applyReview">Save &amp; next</button><button id="undoReview">Revert to provisional</button><button id="skipReview">Skip</button></div>

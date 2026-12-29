@@ -4,6 +4,8 @@ const $=id=>document.getElementById(id),byId=new Map(D.map(r=>[r.id,r]))
 let reviews={},current,choice,queue=[],key='usf',exported=[]
 const storage='MOB-impacts-v1'
 try{reviews=JSON.parse(localStorage.getItem(storage)||'{}')}catch{}
+const human=id=>reviews[id]&&!reviews[id].auto
+const statusOf=id=>human(id)?'Reviewed':reviews[id]?.auto?'Auto-filled':'Provisional'
 const level=id=>reviews[id]?.level??labels[id][0]
 const desc=['Insufficient detail or threatened impacts only','Reported inundation without a higher documented impact','Deep road water, closure, stalled vehicle or evacuation','Water entering buildings or physical damage','Rescues or people trapped']
 function view(i){
@@ -25,13 +27,45 @@ window.switchLab=view
 window.effectiveImpact=level
 window.reportImpact=r=>{
  const el=document.createElement('small')
- el.textContent=(reviews[r.id]?'Reviewed':'Provisional')+' · '+level(r.id)+' · '+names[level(r.id)]
+ el.textContent=statusOf(r.id)+' · '+level(r.id)+' · '+names[level(r.id)]
  $('detail').append(el)
 }
-const learner=impactLearner(D,labels,reviews)
+const training={}
+const learner=impactLearner(D,labels,training)
+try{$('useSeeds').checked=localStorage.getItem(storage+'-include')!=='false'}catch{}
+$('useSeeds').onchange=()=>{persist();reviewList(current?.id)}
+function bulk(clear){
+ // Freeze every recommendation before modifying the training set.
+ const changes=clear?D.filter(r=>reviews[r.id]?.auto).map(r=>[r.id,null]):
+  D.filter(r=>!reviews[r.id]).map(r=>{
+   const v=learner.suggest(r)
+   return [r.id,{level:v.level,note:'',auto:v.learned==null?'rule':'model'}]
+  })
+ for(const [id,v] of changes)if(v)reviews[id]=v;else delete reviews[id]
+ if(!clear)$('useSeeds').checked=true
+ $('queue').value=clear?'all':'auto'
+ $('findNote').value=''
+ persist();reviewList();refreshLabels()
+}
+$('seedAll').onclick=()=>bulk(false)
+$('clearSeeds').onclick=()=>bulk(true)
 function retrain(){
+ for(const id of Object.keys(training))delete training[id]
+ let manual=0,auto=0
+ for(const r of D){
+  const v=reviews[r.id]
+  if(!v)continue
+  if(v.auto)auto++;else manual++
+  if(!v.auto||$('useSeeds').checked)training[r.id]=v
+ }
+ const left=D.length-auto-manual
+ $('seedAll').textContent='Apply suggested levels to all unassigned ('+left+')'
+ $('seedAll').disabled=!left
+ $('clearSeeds').disabled=!auto
+ $('useSeeds').disabled=!auto
+ $('seedInfo').textContent=manual+' reviewed · '+auto+' auto-filled · '+left+' unassigned. '+(auto&&$('useSeeds').checked?'Training includes unverified suggestions and can repeat their errors. ':'Training uses human reviews only. ')
  const examples=learner.train()
- $('trainStats').textContent=examples.length+' training remarks · '+names.map((_,i)=>'L'+i+'  '+examples.filter(r=>reviews[r.id].level===i).length).join('   /   ')
+ $('trainStats').textContent=examples.length+' training remarks'+(Object.keys(training).length>examples.length?' ('+(Object.keys(training).length-examples.length)+' without usable text excluded)':'')+' · '+names.map((_,i)=>'L'+i+'  '+examples.filter(r=>reviews[r.id].level===i).length).join('   /   ')
 }
 retrain()
 function assist(r){
@@ -40,18 +74,18 @@ function assist(r){
  $('suggestion').textContent=(learned==null?'Rule fallback':'Learned suggestion')+' · '+n+' · '+names[n]
  $('modelWhy').textContent=learned==null?
   'Insufficient similar examples or agreement. '+$('reason').textContent:
-  'Weighted vote from '+neighbors.length+' similar reviews. Rule label '+rule+(rule===learned?' agrees.':' differs. Check negation and context.')
+  'Weighted vote from '+neighbors.length+' training remarks. Rule label '+rule+(rule===learned?' agrees.':' differs. Check negation and context.')
  $('useHint').onclick=()=>mark(n)
  $('examples').replaceChildren()
  for(const {example,level,similarity} of neighbors){
   const p=document.createElement('p')
-  p.textContent='L'+level+' · #'+example.id+' · '+Math.round(100*similarity)+'% text similarity · '+example.note
+  p.textContent=statusOf(example.id)+' · L'+level+' · #'+example.id+' · '+Math.round(100*similarity)+'% text similarity · '+example.note
   $('examples').append(p)
  }
  $('examples').parentElement.hidden=!neighbors.length
  $('examples').parentElement.open=false
 }
-$('blind').onchange=()=>{if(current)assist(current);$('evidence').hidden=$('blind').checked}
+$('blind').onchange=()=>{if(current){assist(current);if(reviews[current.id]?.auto)mark($('blind').checked?undefined:level(current.id))};$('evidence').hidden=$('blind').checked}
 $('startLearn').onclick=()=>{$('queue').value='learn';$('findNote').value='';reviewList()}
 $('backup').onclick=()=> {
  const a=document.createElement('a')
@@ -67,8 +101,11 @@ $('importReviews').onchange=async e=>{
   const rows=Object.entries(data.reviews)
   for(const [id,v] of rows)if(!byId.has(+id)||String(+id)!==id||!Number.isInteger(v.level)||v.level<0||v.level>4||typeof v.note!=='string')throw Error('Invalid label')
   let added=0
-  for(const [id,v] of rows)if(!reviews[id]){reviews[id]={level:v.level,note:v.note};added++}
-  $('localMessage').textContent='Imported '+added+' reviews. Existing entries preserved.'
+  for(const [id,v] of rows){
+   const auto=['model','rule'].includes(v.auto)?v.auto:null
+   if(!reviews[id]||(reviews[id].auto&&!auto)){reviews[id]={level:v.level,note:v.note,auto};added++}
+  }
+  $('localMessage').textContent='Imported '+added+' reviews. Existing human reviews preserved.'
   persist()
   reviewList();refreshLabels()
  }catch(err){$('localMessage').textContent='Unable to import. '+err.message}
@@ -84,25 +121,26 @@ function refreshLabels(){
 }
 function persist(){
  retrain()
- try{localStorage.setItem(storage,JSON.stringify(reviews))}catch{$('localMessage').textContent='Browser storage unavailable. Export before closing.'}
+ try{localStorage.setItem(storage,JSON.stringify(reviews));localStorage.setItem(storage+'-include',String($('useSeeds').checked))}catch{$('localMessage').textContent='Browser storage unavailable. Export before closing.'}
 }
 
 function reviewList(next){
  const mode=$('queue').value,q=$('findNote').value.toLowerCase()
- queue=D.filter(r=>({all:true,learn:!reviews[r.id],conflict:!reviews[r.id]&&learner.suggest(r).level!==labels[r.id][0],pending:!reviews[r.id],flagged:!!labels[r.id][3],done:!!reviews[r.id]})[mode]&&[r.id,r.place,r.county,r.note].join(' ').toLowerCase().includes(q))
+ queue=D.filter(r=>({all:true,learn:!human(r.id),auto:!!reviews[r.id]?.auto,diff:mode==='diff'&&reviews[r.id]?.auto&&learner.suggest(r).level!==level(r.id),conflict:mode==='conflict'&&!human(r.id)&&learner.suggest(r).level!==labels[r.id][0],pending:!reviews[r.id],flagged:!!labels[r.id][3],done:!!human(r.id)})[mode]&&[r.id,r.place,r.county,r.note].join(' ').toLowerCase().includes(q))
  if(mode==='learn'){
   const rank=r=>{
    const v=learner.suggest(r)
+   if(reviews[r.id]?.auto&&v.level!==level(r.id))return -1
    return (v.level!==v.rule?0:v.learned==null?2:4)+(labels[r.id][3]?0:1)
   }
   queue.sort((a,b)=>rank(a)-rank(b))
  }
- $('progress').textContent=Object.keys(reviews).length+' / '+D.length+' reviewed · '+queue.length+' matches'
+ $('progress').textContent=Object.values(reviews).filter(v=>!v.auto).length+' / '+D.length+' reviewed · '+queue.length+' matches'
  const list=$('reviewList')
  list.replaceChildren()
  for(const r of queue){
   const b=document.createElement('button')
-  b.textContent=(reviews[r.id]?'✓ ':'')+'#'+r.id+' · '+r.time+' · '+r.place+' · '+r.county
+  b.textContent=(human(r.id)?'✓ ':reviews[r.id]?.auto?'Auto · ':'')+'#'+r.id+' · '+r.time+' · '+r.place+' · '+r.county
   b.onclick=()=>select(r)
   list.append(b)
  }
@@ -118,12 +156,13 @@ function select(r){
  $('reviewPlace').textContent='#'+r.id+' · '+r.place+' · '+r.county
  $('reviewMeta').textContent=r.time+' UTC · '+r.source+' · '+r.type
  $('remark').textContent=r.note||'No remark recorded'
+ $('labelState').textContent=statusOf(r.id)+(reviews[r.id]?.auto?' from '+(reviews[r.id].auto==='rule'?'rules':'model')+' · Save to confirm':'')
  $('reviewNote').value=reviews[r.id]?.note||''
  $('evidence').open=false
  const [n,signals,match,flags]=labels[r.id]
  $('reason').textContent=[names[n],signals,match?'Matched “'+match+'”':'No specific cue',flags].filter(Boolean).join(' · ')
  assist(r)
- mark(reviews[r.id]?.level)
+ mark($('blind').checked&&reviews[r.id]?.auto?undefined:reviews[r.id]?.level)
 }
 function mark(n){
  choice=n
@@ -150,7 +189,7 @@ $('queue').onchange=$('findNote').oninput=()=>reviewList()
 $('applyReview').onclick=()=>save(false)
 $('undoReview').onclick=()=>save(true)
 $('skipReview').onclick=()=>select(advance())
-$('labelCSV').onclick=()=>downloadRows([['id','UTC','county','place','type','remark','provisional','signals','match','flags','reviewedLevel','reviewNote','effectiveImpact','learnedSuggestion','supportingReviewIDs'],...D.map(r=>[r.id,r.time,r.county,r.place,r.type,r.note,...labels[r.id],reviews[r.id]?.level??'',reviews[r.id]?.note??'',names[level(r.id)],learner.suggest(r).learned??'',learner.suggest(r).neighbors.map(x=>x.example.id).join(' ')])],'MOB-impact-review.csv')
+$('labelCSV').onclick=()=>downloadRows([['id','UTC','county','place','type','remark','provisional','signals','match','flags','reviewedLevel','reviewNote','effectiveImpact','learnedSuggestion','supportingTrainingIDs','status','autoLevel','autoSource'],...D.map(r=>[r.id,r.time,r.county,r.place,r.type,r.note,...labels[r.id],human(r.id)?level(r.id):'',reviews[r.id]?.note??'',names[level(r.id)],learner.suggest(r).learned??'',learner.suggest(r).neighbors.map(x=>x.example.id).join(' '),statusOf(r.id),reviews[r.id]?.auto?level(r.id):'',reviews[r.id]?.auto||''])],'MOB-impact-review.csv')
 const cases=D.filter(r=>r.series[3])
 for(const [id,fn] of [['eventFilter',r=>r.time.slice(0,10)],['areaFilter',r=>r.county]])for(const value of unique(cases.map(fn)))$(id).add(new Option(value,value))
 const categories=['Before','Near','After','Spans bins','Flat / missing'],colors=['#52d7c8','#f3ca6b','#f48285','#b4a1ff','#72869e']
@@ -206,7 +245,7 @@ function compare(){
   b.onclick=()=>{view(0);seriesKey=key;rad=radius;metric=0;resetAll('all');show(r);$('inspect').scrollIntoView()}
   tr.cells[0].append(b)
  }
- exported=[['id','reportUTC','county','impact','status','product','radiusKm','nearMinutes','firstOffset','lastOffset','peakFrames','edge','bin'],...items.map(x=>[x.r.id,x.r.time,x.r.county,names[level(x.r.id)],reviews[x.r.id]?'reviewed':'provisional',x.k,radius,band,x.a??'',x.b??'',x.n,x.edge,categories[x.bin]])]
+ exported=[['id','reportUTC','county','impact','status','product','radiusKm','nearMinutes','firstOffset','lastOffset','peakFrames','edge','bin'],...items.map(x=>[x.r.id,x.r.time,x.r.county,names[level(x.r.id)],statusOf(x.r.id).toLowerCase(),x.k,radius,band,x.a??'',x.b??'',x.n,x.edge,categories[x.bin]])]
 }
 for(const id of ['eventFilter','areaFilter','levelFilter','radiusFilter','timeBand','removeEdge'])$(id).onchange=compare
 $('saveTiming').onclick=()=>downloadRows(exported,'MOB-peak-comparison.csv')
