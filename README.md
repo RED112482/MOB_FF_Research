@@ -2,6 +2,14 @@
 
 Retrospective research for the Mobile/Pensacola forecast area. [Open the explorer](https://red112482.github.io/MOB_FF_Research/) or extract the full repository and open index.html in a modern browser with DecompressionStream. Keep all sibling files and directories together. The optional Streets layer needs internet access. GitHub Pages uses the repository root on main.
 
+## Select a report
+
+Choose **LSR date** from all 141 UTC report dates or use **Through** for a date range. Select a report from the list or map. The 333 archive-backed reports support CREST plus on-demand soil saturation, precipitation rate, radar QPE, QPE/FFG and QPE/ARI. The latter three have 1, 3 and 6 hour fields. The 342 older reports are available for mapping and labeling. Their MRMS grids are outside the connected archive.
+
+Selecting a field marked ↓ loads its time series from the [NOAA MRMS archive](https://noaa-mrms-pds.s3.amazonaws.com/) starting near the cursor. **Load all products** queues all missing fields. A full window can require hundreds of MB. Stop and retry missing grids as needed. Keep the case open while loading. Up to six reports stay in memory until reload. Offline use is limited to packaged fields. A missing timestamp or failed request remains a gap. Ranges and maxima describe loaded samples only. Check usable counts before exporting.
+
+The worker in archive.js verifies native CONUS grid geometry, reference time and PNG packing before converting each 32 × 24 cutout. It handles GRIB2 template 5.41 with no bitmap, regular north-to-south 0.01° spacing and the existing product schedules. Changes in packing or missing historical products can prevent loading. The 25 preloaded cases retain their original multi-product views. Choose **Full CREST window** there for the on-demand workflow.
+
 ## Report density
 
 Explore 675 LSRs. Heat and contours use the reported coordinates at source precision. Switch between reports and distinct UTC days. Zoom, pan, select a location to list the reports in that grid cell, or select an LSR to open its replay. Heat, contours, points, counts, primary highways and optional online streets have independent controls. Use **Fit region** to zoom out and **Clear cell** to restore the filtered list.
@@ -11,8 +19,8 @@ Heat radius is Gaussian standard deviation in km with a cutoff at three standard
 ## Replay ranges
 
 - **Replay ranges** follows the current filters and cell. Sort by the highest CREST unit streamflow or 10/30-minute change, choose 1, 3 or 5 km, and select a row to locate the first maximum. [Download all ranges](crest/replay-ranges.csv). Minimum and maximum refer to the series of circle maxima. The individual replay can also show the range of spatial P90.
-- **All CREST replays** includes 319 complete windows and 14 partial windows. Another 342 LSRs predate this archive and stay on the map. Native 0.01° tiles are 32 × 24 pixels. Each replay targets ten-minute grids from six hours before through one hour after the recorded LSR, with the latest prior grid at an off-cycle LSR. No gap filling. Usable grid counts exclude repeated cursor references. For partial windows, the stable spatial mask covers available frames only. Missing operands invalidate a change. Lagged changes use earlier source grids when available.
-- **25 multi-product replays** retains the two detailed cases. Select **Full CREST window** on those reports for the longer CREST view. Use the switched product’s grid timestamps when interpreting different update frequencies. CSV exports distinguish grid and cursor times.
+- **All available CREST** includes 319 complete windows and 14 partial windows. Another 342 LSRs predate this archive and stay on the map. Native 0.01° tiles are 32 × 24 pixels. Each replay targets ten-minute grids from six hours before through one hour after the recorded LSR, with the latest prior grid at an off-cycle LSR. No gap filling. Usable grid counts exclude repeated cursor references. For partial windows, the stable spatial mask covers available frames only. Missing operands invalidate a change. Lagged changes use earlier source grids when available.
+- **Preloaded products** retains the two detailed cases. Select **Full CREST window** on those reports for the longer CREST view. Use the switched product’s grid timestamps when interpreting different update frequencies. CSV exports distinguish grid and cursor times.
 - **Rise analysis** links each case to the strongest pre-report rise for the selected lookback, radius and run length. **Same-cell level and rise** in a CREST replay shows the number of cells meeting either or both illustrative criteria at the cursor and jumps to the first joint occurrence observed anywhere before the LSR in that replay. The first observed hit may already be in progress. [Measurements](crest/rises.csv) · [Results and limitations](crest/rise-analysis.md).
 
 ### Rebuild the new layers
@@ -90,7 +98,7 @@ The heat map includes 675 WFO MOB Local Storm Reports on 141 UTC dates from the 
 
 ## June 19, 2023 replay
 
-Select Replay to inspect 14 reports and 16 NOAA MRMS FLASH CREST maximum unit streamflow grids from 1800–2030 UTC. Change the radius or switch between the maximum and spatial 90th percentile. The dashed line marks the report valid time. The 30-minute difference ends at the last grid time at or before the cursor. Grid availability can lag valid time. Peaks may occur after the report.
+Select June 19, 2023 to inspect 14 reports and 16 NOAA MRMS FLASH CREST maximum unit streamflow grids from 1800–2030 UTC. Change the radius or switch between the maximum and spatial 90th percentile. The dashed line marks the report valid time. The 30-minute difference ends at the last grid time at or before the cursor. Grid availability can lag valid time. Peaks may occur after the report.
 
 Values use cfs/smi (cubic feet per second per square mile). Multiply native m³/s/km² by 1.609344² / 0.3048³ before rounding. CSV columns include UTC and units. Empty fields mean no replay data.
 
@@ -100,7 +108,7 @@ Research only. No trained probabilities or validated warning thresholds. See the
 
 ## Historical extraction engine
 
-The April 7, 2025 replay contains 11 reports. Select **25 multi-product replays** to include the 14 original June cases. Browser CSV exports use one row per report and grid time for the selected radius and statistic. April-2025.csv includes all radii, both statistics, change fields, quality flags and the NOAA source URL for each sample.
+The April 7, 2025 replay contains 11 reports. Select **Preloaded products** to include the 14 original June cases. Browser CSV exports use one row per report and grid time for the selected radius and statistic. April-2025.csv includes all radii, both statistics, change fields, quality flags and the NOAA source URL for each sample.
 
 Install Python 3.10+, NumPy, curl and GDAL Python bindings with GRIB support. On Ubuntu install python3-gdal, python3-numpy and curl. From the repo root run
 
@@ -167,7 +175,11 @@ Run /usr/bin/python3 spatial.py after embedding reports to regenerate the spatia
 
 ## Impact review and peak timing
 
-Keep research.js and impact-data.js alongside index.html. **Impact review** hides the MRMS plots and initially hides the rule suggestion. Label the remark first. Use the expandable evidence panel to inspect the matched text, enter notes and save. Browser storage is local to a site and browser profile. Export reviews before switching devices or clearing site data. Independent reviewers should use separate profiles, compare exports by ID and resolve disagreements. The Explorer and Peak timing tabs use saved overrides. Committed CSVs always use the provisional rules.
+**Impact review** covers all 675 reports. Select **Start learning session** to prioritize pending disagreements and flagged wording. Select **Hide suggestions** for independent annotation. The local model uses only human-reviewed remarks as labeled examples. The original rule suggestion is a fallback. Accepting a suggestion still requires Save. A saved label or a revert updates the model immediately. Back up training JSON under **How the assistant learns**. Import merges missing IDs only, using the same report catalog. The CSV includes rule labels, reviewed levels, model suggestions and supporting IDs.
+
+The learner uses single words and adjacent word pairs weighted by log term frequency and smoothed inverse document frequency across the remark corpus. The current ID is excluded. Up to five reviewed neighbors with cosine similarity ≥0.12 vote with squared similarity weights. Suggestions require two represented training classes, two matching neighbors, top similarity ≥0.20 and a leading vote over 1.2 times the runner-up. These are experimental defaults. Similarity is not a confidence probability. Repeated reports can inflate similarity. Accuracy has not been established. Run `node test-learning.cjs` to check update and abstention behavior.
+
+**Impact review** hides the MRMS plots. Use the expandable evidence panel to inspect the matched text, enter notes and save. Browser storage is local to a site and browser profile. Export reviews before switching devices or clearing site data. Independent reviewers should use separate profiles, compare exports by ID and resolve disagreements. The Explorer and Peak timing tabs use saved overrides. Committed CSVs always use the provisional rules.
 
 [Report labels](impact-labels.csv) retain original text, matched wording and flags. The ordinal categories represent the highest cue detected. Level 0 means insufficient detail, not an absence of flooding. Level 1 indicates inundation. Level 2 covers deep water on roads, loss of access, vehicle impacts and evacuations. Level 3 covers damage or water entering buildings. Level 4 covers explicit rescue or entrapment cues. These are exploratory rule matches. Depth, negation, agency names, corrections and ambiguous mPING responses merit manual review. A lower label does not certify a minor hazard.
 

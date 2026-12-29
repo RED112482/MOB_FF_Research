@@ -16,7 +16,7 @@ function view(i){
  $('riseLab').hidden=i!==4
  if(i===0)density.refresh()
  Array.from($('tabs').children).forEach((b,j)=>b.classList.toggle('active',j===i))
- if(i===1)reviewList()
+ if(i===1)reviewList(current?.id)
  if(i===2)compare()
 }
 Array.from($('tabs').children).forEach((b,i)=>b.onclick=()=>view(i))
@@ -28,9 +28,75 @@ window.reportImpact=r=>{
  el.textContent=(reviews[r.id]?'Reviewed':'Provisional')+' · '+level(r.id)+' · '+names[level(r.id)]
  $('detail').append(el)
 }
+const learner=impactLearner(D,labels,reviews)
+function retrain(){
+ const examples=learner.train()
+ $('trainStats').textContent=examples.length+' training remarks · '+names.map((_,i)=>'L'+i+'  '+examples.filter(r=>reviews[r.id].level===i).length).join('   /   ')
+}
+retrain()
+function assist(r){
+ const {rule,learned,level:n,neighbors}=learner.suggest(r)
+ $('assistantCard').hidden=$('blind').checked
+ $('suggestion').textContent=(learned==null?'Rule fallback':'Learned suggestion')+' · '+n+' · '+names[n]
+ $('modelWhy').textContent=learned==null?
+  'Insufficient similar examples or agreement. '+$('reason').textContent:
+  'Weighted vote from '+neighbors.length+' similar reviews. Rule label '+rule+(rule===learned?' agrees.':' differs. Check negation and context.')
+ $('useHint').onclick=()=>mark(n)
+ $('examples').replaceChildren()
+ for(const {example,level,similarity} of neighbors){
+  const p=document.createElement('p')
+  p.textContent='L'+level+' · #'+example.id+' · '+Math.round(100*similarity)+'% text similarity · '+example.note
+  $('examples').append(p)
+ }
+ $('examples').parentElement.hidden=!neighbors.length
+ $('examples').parentElement.open=false
+}
+$('blind').onchange=()=>{if(current)assist(current);$('evidence').hidden=$('blind').checked}
+$('startLearn').onclick=()=>{$('queue').value='learn';$('findNote').value='';reviewList()}
+$('backup').onclick=()=> {
+ const a=document.createElement('a')
+ a.href=URL.createObjectURL(new Blob([JSON.stringify({format:'MOB-impact-1',reviews},null,2)],{type:'application/json'}))
+ a.download='MOB-training.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)
+}
+$('importReviews').onchange=async e=>{
+ const file=e.target.files[0]
+ if(!file)return
+ try{
+  const data=JSON.parse(await file.text())
+  if(data.format!=='MOB-impact-1'||!data.reviews)throw Error('Unknown format')
+  const rows=Object.entries(data.reviews)
+  for(const [id,v] of rows)if(!byId.has(+id)||String(+id)!==id||!Number.isInteger(v.level)||v.level<0||v.level>4||typeof v.note!=='string')throw Error('Invalid label')
+  let added=0
+  for(const [id,v] of rows)if(!reviews[id]){reviews[id]={level:v.level,note:v.note};added++}
+  $('localMessage').textContent='Imported '+added+' reviews. Existing entries preserved.'
+  persist()
+  reviewList();refreshLabels()
+ }catch(err){$('localMessage').textContent='Unable to import. '+err.message}
+ e.target.value=''
+}
+function refreshLabels(){
+ if($('impactFilter').value){focused=false;draw()}
+ else if(chosen){
+  const prior=$('detail').querySelector('small:last-child')
+  if(prior)prior.remove()
+  window.reportImpact(chosen)
+ }
+}
+function persist(){
+ retrain()
+ try{localStorage.setItem(storage,JSON.stringify(reviews))}catch{$('localMessage').textContent='Browser storage unavailable. Export before closing.'}
+}
+
 function reviewList(next){
  const mode=$('queue').value,q=$('findNote').value.toLowerCase()
- queue=D.filter(r=>({all:true,pilot:canReplay(r),pending:!reviews[r.id],flagged:!!labels[r.id][3],done:!!reviews[r.id]})[mode]&&[r.id,r.place,r.county,r.note].join(' ').toLowerCase().includes(q))
+ queue=D.filter(r=>({all:true,learn:!reviews[r.id],conflict:!reviews[r.id]&&learner.suggest(r).level!==labels[r.id][0],pending:!reviews[r.id],flagged:!!labels[r.id][3],done:!!reviews[r.id]})[mode]&&[r.id,r.place,r.county,r.note].join(' ').toLowerCase().includes(q))
+ if(mode==='learn'){
+  const rank=r=>{
+   const v=learner.suggest(r)
+   return (v.level!==v.rule?0:v.learned==null?2:4)+(labels[r.id][3]?0:1)
+  }
+  queue.sort((a,b)=>rank(a)-rank(b))
+ }
  $('progress').textContent=Object.keys(reviews).length+' / '+D.length+' reviewed · '+queue.length+' matches'
  const list=$('reviewList')
  list.replaceChildren()
@@ -56,6 +122,7 @@ function select(r){
  $('evidence').open=false
  const [n,signals,match,flags]=labels[r.id]
  $('reason').textContent=[names[n],signals,match?'Matched “'+match+'”':'No specific cue',flags].filter(Boolean).join(' · ')
+ assist(r)
  mark(reviews[r.id]?.level)
 }
 function mark(n){
@@ -75,15 +142,15 @@ function save(revert){
  const next=advance()
  if(revert)delete reviews[current.id]
  else reviews[current.id]={level:choice,note:$('reviewNote').value}
- try{localStorage.setItem(storage,JSON.stringify(reviews))}catch{$('localMessage').textContent='Browser storage unavailable. Export before closing.'}
- reviewList(next?.id)
- draw()
+ persist()
+ reviewList($('queue').value==='learn'?undefined:next?.id)
+ refreshLabels()
 }
 $('queue').onchange=$('findNote').oninput=()=>reviewList()
 $('applyReview').onclick=()=>save(false)
 $('undoReview').onclick=()=>save(true)
 $('skipReview').onclick=()=>select(advance())
-$('labelCSV').onclick=()=>downloadRows([['id','UTC','county','place','type','remark','provisional','signals','match','flags','reviewedLevel','reviewNote','effectiveImpact'],...D.map(r=>[r.id,r.time,r.county,r.place,r.type,r.note,...labels[r.id],reviews[r.id]?.level??'',reviews[r.id]?.note??'',names[level(r.id)]])],'MOB-impact-review.csv')
+$('labelCSV').onclick=()=>downloadRows([['id','UTC','county','place','type','remark','provisional','signals','match','flags','reviewedLevel','reviewNote','effectiveImpact','learnedSuggestion','supportingReviewIDs'],...D.map(r=>[r.id,r.time,r.county,r.place,r.type,r.note,...labels[r.id],reviews[r.id]?.level??'',reviews[r.id]?.note??'',names[level(r.id)],learner.suggest(r).learned??'',learner.suggest(r).neighbors.map(x=>x.example.id).join(' ')])],'MOB-impact-review.csv')
 const cases=D.filter(r=>r.series[3])
 for(const [id,fn] of [['eventFilter',r=>r.time.slice(0,10)],['areaFilter',r=>r.county]])for(const value of unique(cases.map(fn)))$(id).add(new Option(value,value))
 const categories=['Before','Near','After','Spans bins','Flat / missing'],colors=['#52d7c8','#f3ca6b','#f48285','#b4a1ff','#72869e']
