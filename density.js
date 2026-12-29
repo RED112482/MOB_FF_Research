@@ -1,7 +1,7 @@
 // Map the reported coordinates directly. The optional grid is a separate aggregation.
 const density=(()=>{
  const $=id=>document.getElementById(id)
- const map=L.map('densityMap',{attributionControl:false,zoomSnap:.25,minZoom:5,maxZoom:15,scrollWheelZoom:false,preferCanvas:true})
+ const map=L.map('densityMap',{attributionControl:false,zoomSnap:.25,minZoom:4,maxZoom:16,scrollWheelZoom:true,preferCanvas:true})
  const credit=L.control.attribution({prefix:false}).addTo(map)
  credit.addAttribution('US Census · 2023')
  const base=L.geoJSON(localCounties,{interactive:false,style:{fillColor:'#223946',fillOpacity:1,color:'#597485',weight:.9}}).addTo(map)
@@ -11,7 +11,7 @@ const density=(()=>{
   else highways.remove()
  }
  $('highways').onchange=roads
- const tiles=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:15,attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',className:'streetTiles',updateWhenIdle:true})
+ const tiles=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:16,attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',className:'streetTiles',updateWhenIdle:true})
  $('roads').onchange=()=>{
   roads()
   if($('roads').checked){tiles.addTo(map);base.setStyle({fillOpacity:0,weight:1.2})}
@@ -22,7 +22,7 @@ const density=(()=>{
  pane.style.zIndex=430;pane.style.pointerEvents='none'
  const drawCanvas=L.DomUtil.create('canvas','leaflet-zoom-hide',pane)
  let filtered=[],cells={},rawPoints=[],band=5,peak=1,active,raf
- const home=()=>map.fitBounds(D.map(r=>[r.y,r.x]),{padding:[20,20],animate:false})
+ const home=()=>map.fitBounds(L.latLngBounds(D.map(r=>[r.y,r.x])).pad(.23),{padding:[20,20],animate:false})
  home()
  const cities=[
  [30.69,-88.04,'Mobile'],[30.42,-87.22,'Pensacola'],[30.40,-86.61,'Ft Walton Beach'],[31.15,-88.56,'Lucedale'],[31.51,-87.89,'Jackson'],[31.10,-87.07,'Brewton'],[31.99,-87.29,'Camden'],[31.31,-86.48,'Andalusia'],[31.69,-89.13,'Laurel'],[30.73,-89.14,'Wiggins'],[31.91,-88.31,'Butler'],[30.89,-87.77,'Bay Minette',9],[30.41,-87.68,'Foley',9],[30.63,-87.04,'Milton',9],[31.02,-87.49,'Atmore',9],[31.53,-87.32,'Monroeville',9],[31.69,-88.65,'Waynesboro',9],[30.55,-88.17,'Theodore',10],[30.27,-87.68,'Gulf Shores',10],[30.76,-88.08,'Prichard',10],[30.84,-88.07,'Saraland',10],[30.52,-86.48,'Niceville',10],[30.52,-87.90,'Fairhope',10],[30.60,-87.90,'Daphne',10]]
@@ -168,5 +168,5 @@ const density=(()=>{
  $('homeMap').onclick=()=>{home();refresh()}
  for(const id of ['showGrid','showHeat','showLines','showPoints'])$(id).onchange=()=>{legend.hidden=!$('showGrid').checked;$('heatKey').hidden=!$('showHeat').checked&&!$('showLines').checked;refresh()}
  $('blurKm').onchange=()=>update(filtered)
- return {update,refresh,mark:r=>{active=r;refresh()},locate:r=>{map.setView([r.y,r.x],Math.max(map.getZoom(),10),{animate:false});refresh()}}
+ return {cities,update,refresh,mark:r=>{active=r;refresh()},locate:r=>{map.setView([r.y,r.x],Math.max(map.getZoom(),10),{animate:false});refresh()}}
 })()

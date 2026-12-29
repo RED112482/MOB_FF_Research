@@ -41,7 +41,7 @@ b,a,small{color:var(--teal)}small{font-size:12px}p{color:#d5e0ed}h3{font-size:17
 #inspect #product{font-size:15px;max-width:100%;color:#9ff9ef;font-weight:600;border-color:#329b92}
 #loc{margin:8px 0 2px}#layerTime,#scaleNote,#availability,.minor{color:var(--muted);font-size:12px}
 #probe{font-size:13px;min-height:34px}
-#raster{border:1px solid var(--edge);max-width:740px;margin:auto;width:100%;border-radius:5px}
+#raster{touch-action:none;cursor:grab;border:1px solid var(--edge);max-width:740px;margin:auto;width:100%;border-radius:5px}
 #inspect{max-width:100%}
 .grid{grid-template-columns:minmax(0,1.07fr) minmax(0,1fr);gap:14px;align-items:start}
 #timeControls{margin:8px 0 4px;background:#0a121e;padding:10px;border-radius:9px}
@@ -109,6 +109,18 @@ b,a,small{color:var(--teal)}small{font-size:12px}p{color:#d5e0ed}h3{font-size:17
 <section id="caseLab" hidden>
 <style>
 #caseLab{font-size:14px}
+#areaPanel{border:1px solid #325164;border-radius:10px;padding:12px;background:#0b1827}
+#areaPanel>summary{font-weight:600;color:#7de8d5}#areaTag{color:#c6d3e1;font-weight:400}
+#areaLayout{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;margin-top:10px}
+#areaMap{height:clamp(390px,37vw,550px);background:#0a243b;isolation:isolate;border-radius:8px}
+#areaMap.drawing,#areaMap.drawing .leaflet-interactive{cursor:crosshair}
+#areaMap .areaTown{text-shadow:0 1px 3px #000,0 0 4px #000;color:#fff;font:600 12px Poppins,sans-serif;text-align:center;pointer-events:none}
+#areaMap .streetTiles{filter:invert(95%) hue-rotate(170deg) saturate(.65) brightness(.83)}
+#areaMap .leaflet-control-attribution{background:#091623cc;color:white;font-size:10px}
+#areaSummary{min-width:0}#areaPanel #areaTable td,#areaPanel #areaTable th{font-size:12px;padding:5px}
+#areaTotal{color:#a3eddc}#areaPanel button{font-size:12px}
+#areaHelp{min-height:1.6em}
+@media(max-width:990px){#areaLayout{grid-template-columns:minmax(0,1fr)}}
 #caseLab h2,#caseLab h3{margin:0 0 6px}
 #caseLab label{font-size:12px;color:#b3c9df}
 #caseLab select{max-width:100%}
@@ -143,6 +155,33 @@ b,a,small{color:var(--teal)}small{font-size:12px}p{color:#d5e0ed}h3{font-size:17
 <label><input type="checkbox" id="caseAvailable">With MRMS only</label>
 <button id="caseReset">Reset</button>
 </div>
+<details id="areaPanel">
+<summary>Draw a study area <span id="areaTag">· All locations</span></summary>
+<div class="flex">
+<button class="primary" id="areaDraw">Draw polygon</button>
+<button id="areaUndo" hidden>Undo point</button><button id="areaFinish" hidden>Finish area</button><button id="areaCancel" hidden>Cancel</button>
+<button id="areaClear" disabled>Clear area</button>
+<button id="areaHome">Fit region</button><button id="areaExample">Pensacola example</button>
+<select id="areaCity" aria-label="Zoom to city"><option value="">Zoom to city…</option></select>
+<label><input type="checkbox" id="areaRoads">Streets online</label>
+</div>
+<small id="areaHelp" role="status"></small>
+<div id="areaLayout">
+<div>
+<div id="areaMap" aria-label="Draw a polygon to filter storm reports"></div>
+<div class="flex"><input id="areaName" maxlength="48" placeholder="Name this area" aria-label="Area name"><button id="areaSave">Save locally</button>
+<select id="areaSaved" aria-label="Saved study areas"></select><button id="areaGeo">GeoJSON</button></div>
+<small id="areaMessage"></small>
+</div>
+<div id="areaSummary">
+<h3 id="areaTitle"></h3>
+<div id="areaTotal"></div><div id="areaLevels" class="flex"></div>
+<div class="flex"><label>Per report <select id="areaStat"><option>Circle max</option><option>Circle P90</option></select></label><button id="areaAll">All records in area</button><button id="areaCSV">Cases CSV</button><button id="areaSummaryCSV">Summary CSV</button></div>
+<div id="areaTable" class="scroll"></div>
+<small>Each row summarizes valid report-time measurements. The polygon selects report locations. The full sampling circle may extend beyond it. Repeated reports can give one storm more weight. These summaries describe reported floods and cannot establish a warning threshold.</small>
+</div>
+</div>
+</details>
 <div id="caseCounts" role="status"></div>
 <div class="casePair">
 <article>
@@ -344,7 +383,7 @@ b,a,small{color:var(--teal)}small{font-size:12px}p{color:#d5e0ed}h3{font-size:17
 <div id="ramp"></div><div id="ticks"></div>
 <canvas id="raster" width="768" height="672" aria-label="Selected report and surrounding MRMS grid"></canvas>
 <div id="probe"></div><button onclick="magnify(.5)" aria-label="Zoom out">−</button>
-<span id="level"></span><button onclick="magnify(2)" aria-label="Zoom in">+</button>
+<span id="level"></span><button onclick="magnify(2)" aria-label="Zoom in">+</button> <button onclick="resetRaster()">Recenter</button> <small>Drag to pan · Wheel to zoom</small>
 <label><input type="checkbox" id="numbers">Values at 4×</label> <label><input type="checkbox" id="markPeak">Mark radius max</label>
 <div id="scaleNote"></div>
 <details id="joint" hidden>
@@ -558,7 +597,7 @@ function spatialView(r,open){
   renderSnapshot(r);el('chart').replaceChildren();el('availability').textContent=r&&!data?'This report predates the available CREST archive.':''
   return
  }
- if(focusId!==r.id){zoom=1;focusId=r.id;el('numbers').checked=false}
+ if(focusId!==r.id){panX=panY=0;zoom=.75;focusId=r.id;el('numbers').checked=false}
  const old=product.value
  product.replaceChildren()
  for(const k of Object.keys(layerNames))if(data[k])product.add(new Option(layerNames[k],k))
@@ -582,7 +621,7 @@ async function loadLayer(){
  el('ramp').style.background='linear-gradient(to right,'+activeScale.map(([v,c])=>c+' '+pct(v)).join(',')+')'
  const marks={usf:[0,200,400,600,1000,2000],rate:[0,1,2,4,6,8,12],qpe:[0,1,2,4,6,8,12,16],change:[-300,-200,-100,0,100,200,300],ffg:[0,50,100,150,200,300],soil:[0,25,50,75,100],ari:[0,50,100,250,500]}[family]
  el('ticks').innerHTML=marks.map(v=>'<span style="left:'+pct(v)+'">'+v+'</span>').join('')
- el('scaleNote').textContent=(['soil','ffg','ari'].includes(family)?'Research scale':'Toolkit scale')+' · Gray hatch = missing · Yellow = county boundaries · Ring = '+rad+' km'
+ el('scaleNote').textContent=(['soil','ffg','ari'].includes(family)?'Research scale':'Toolkit scale')+' · Dark blue = outside archive · Gray hatch = missing · Yellow = county boundaries · Ring = '+rad+' km'
  if(!activeLayer[2]){
   el('probe').textContent='No grid loaded for this time'
   ctx.fillStyle='#b5c6d8';ctx.font='18px Poppins';ctx.fillText('No grid loaded for this time',230,336)
@@ -598,13 +637,24 @@ async function loadLayer(){
  paintGrid()
  }catch(err){if(id===requestNo)el('probe').textContent='Grid decoding failed. Open in a current browser.'}
 }
+let panX=0,panY=0,dragGrid=null
+function resetRaster(){
+ panX=panY=0
+ zoom=timeline?.regional?1.5:.75
+ paintGrid()
+}
 function paintGrid(){
  if(!pixels)return
  const r=chosen
  dx=12*zoom;dy=14*zoom
- const x=i=>384+(i-32)*dx,y=j=>336+(j-24)*dy
+ panX=Math.max(-300*zoom,Math.min(300*zoom,panX))
+ panY=Math.max(-260*zoom,Math.min(260*zoom,panY))
+ const cx=384+panX,cy=336+panY
+ const x=i=>cx+(i-32)*dx,y=j=>cy+(j-24)*dy
+ ctx.fillStyle='#0d2132';ctx.fillRect(0,0,768,672)
  ctx.save()
  for(let j=0;j<48;j++)for(let i=0;i<64;i++){
+  if(timeline?.regional&&(i<16||i>=48||j<12||j>=36))continue
   const u=x(i),v=y(j),raw=pixels[64*j+i]
   if(u>=768||v>=672||u+dx<=0||v+dy<=0)continue
   const missing=raw===-2147483648
@@ -619,11 +669,11 @@ function paintGrid(){
   }
  }
  ctx.beginPath()
- for(const ring of G)ring.forEach(([lon,lat],i)=>ctx[i?'lineTo':'moveTo'](384+(lon-r.x)*100*dx,336+(r.y-lat)*100*dy))
+ for(const ring of G)ring.forEach(([lon,lat],i)=>ctx[i?'lineTo':'moveTo'](cx+(lon-r.x)*100*dx,cy+(r.y-lat)*100*dy))
  ctx.lineWidth=3;ctx.strokeStyle='#0009';ctx.stroke();ctx.lineWidth=1.6;ctx.strokeStyle='#fff450';ctx.stroke()
- ctx.beginPath();ctx.ellipse(384,336,rad*dx/(1.112*Math.cos(r.y*Math.PI/180)),rad*dy/1.112,0,0,Math.PI*2)
+ ctx.beginPath();ctx.ellipse(cx,cy,rad*dx/(1.112*Math.cos(r.y*Math.PI/180)),rad*dy/1.112,0,0,Math.PI*2)
  ctx.strokeStyle='black';ctx.lineWidth=4;ctx.stroke();ctx.setLineDash([7,5]);ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.stroke();ctx.setLineDash([])
- ctx.beginPath();ctx.arc(384,336,6,0,2*Math.PI);ctx.fillStyle='white';ctx.fill();ctx.strokeStyle='black';ctx.stroke()
+ ctx.beginPath();ctx.arc(cx,cy,6,0,2*Math.PI);ctx.fillStyle='white';ctx.fill();ctx.strokeStyle='black';ctx.stroke()
  if(el('markPeak').checked){
   let best=-Infinity,point
   for(let j=0;j<48;j++)for(let i=0;i<64;i++){
@@ -637,20 +687,46 @@ function paintGrid(){
  }
  paintJoint(ctx,x,y)
  ctx.restore()
- el('level').textContent=zoom+'×'
+ el('level').textContent=Number(zoom.toFixed(2))+'×'
 }
 function probeGrid(e){
  if(!pixels)return
- const box=canvas.getBoundingClientRect(),i=Math.floor(32+(e.clientX-box.left-box.width/2)*768/box.width/dx),j=Math.floor(24+(e.clientY-box.top-box.height/2)*672/box.height/dy)
- if(i<0||j<0||i>=64||j>=48)return
+ const box=canvas.getBoundingClientRect(),i=Math.floor(32+((e.clientX-box.left-box.width/2)*768/box.width-panX)/dx),j=Math.floor(24+((e.clientY-box.top-box.height/2)*672/box.height-panY)/dy)
+ if(i<0||j<0||i>=64||j>=48||(timeline?.regional&&(i<16||i>=48||j<12||j>=36))){el('probe').textContent='Outside the archived grid';return}
  const raw=pixels[j*64+i]
  el('probe').textContent=(raw===-2147483648?'Missing':(raw/100).toFixed(2)+' '+activeLayer[1])+'  ·  '+(chosen.y+(23.5-j)*.01).toFixed(3)+'°N  '+(-chosen.x+(31.5-i)*.01).toFixed(3)+'°W'
 }
-canvas.onpointermove=canvas.onpointerdown=probeGrid
+canvas.onpointerdown=e=>{
+ if(!pixels||!e.isPrimary||e.button!==0)return
+ canvas.setPointerCapture(e.pointerId)
+ dragGrid={id:e.pointerId,x:e.clientX,y:e.clientY,px:panX,py:panY}
+ canvas.style.cursor='grabbing';probeGrid(e)
+}
+canvas.onpointermove=e=>{
+ if(dragGrid?.id===e.pointerId){
+  const b=canvas.getBoundingClientRect()
+  panX=dragGrid.px+(e.clientX-dragGrid.x)*768/b.width
+  panY=dragGrid.py+(e.clientY-dragGrid.y)*672/b.height
+  paintGrid()
+ }
+ probeGrid(e)
+}
+canvas.onlostpointercapture=()=>{dragGrid=null;canvas.style.cursor='grab'}
+canvas.addEventListener('wheel',e=>{
+ if(!pixels||e.ctrlKey)return
+ e.preventDefault()
+ const b=canvas.getBoundingClientRect()
+ magnify(e.deltaY>0?.8:1.25,(e.clientX-b.left)*768/b.width-384,(e.clientY-b.top)*672/b.height-336)
+},{passive:false})
 product.onchange=()=>setField(product.value)
 el('markPeak').onchange=paintGrid
 el('numbers').onchange=()=>{if(el('numbers').checked)zoom=Math.max(4,zoom);paintGrid()}
-function magnify(n){zoom=Math.max(timeline?.regional?2:1,Math.min(8,zoom*n));paintGrid()}
+function magnify(n,x=0,y=0){
+ const old=zoom
+ zoom=Math.max(.5,Math.min(8,zoom*n))
+ panX=x-(x-panX)*zoom/old;panY=y-(y-panY)*zoom/old
+ paintGrid()
+}
 
 // UTC target times coordinate all panels. Repeated native times represent held grids.
 const bundles=new Map()
@@ -697,7 +773,7 @@ function useHistory(data){
  timeline=data
  initArchive(data)
  product.disabled=false
- zoom=timeline.regional?2:1
+ panX=panY=0;zoom=timeline.regional?1.5:.75
  
  renderSnapshot(chosen)
  pendingId=null
@@ -793,7 +869,7 @@ function fullPeak(key){
 function openMaximum(key,peak){
  if(peak.j<0)return
  el('markPeak').checked=true
- zoom=timeline.regional?2:1
+ panX=panY=0;zoom=timeline.regional?1.5:.75
  el('numbers').checked=false
  setField(key)
  go(peak.j)
@@ -986,6 +1062,7 @@ el('startTime').onclick=()=>go(0)
 <script src="case-data.js"></script>
 <script>for(const r of D)if(window.caseMetrics?.[r.id])r.snapshot=window.caseMetrics[r.id]</script>
 <script src="research.js"></script>
+<script src="area.js"></script>
 <script src="cases.js"></script>
 <script src="crest/study.js"></script>
 <script src="crest-ui.js"></script>

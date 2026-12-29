@@ -158,7 +158,7 @@ function jointSummary(){
  const b=el('firstJoint')
  b.disabled=first<0
  b.textContent=first<0?'No joint hit observed before LSR':'First observed together · '+shortDate(timeline.times[first])+'Z · '+relative(toMin(timeline.times[first],timeline.times[timeline.report]))
- b.onclick=()=>{el('jointMark').checked=true;zoom=2;go(first)}
+ b.onclick=()=>{el('jointMark').checked=true;panX=panY=0;zoom=2;go(first)}
 }
 function paintJoint(ctx,x,y){
  if(!timeline?.regional||!el('jointMark').checked)return

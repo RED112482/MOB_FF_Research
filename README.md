@@ -2,6 +2,16 @@
 
 Retrospective research for the Mobile/Pensacola forecast area. [Open the explorer](https://red112482.github.io/MOB_FF_Research/) or extract the full repository and open index.html in a modern browser with DecompressionStream. Keep all sibling files and directories together. The optional Streets layer needs internet access. GitHub Pages uses the repository root on main.
 
+## Draw a study area
+
+In **Cases by impact**, expand **Draw a study area**. Use the city menu, drag and zoom to orient the map. Click **Draw polygon**, click three or more corners and choose **Finish area** or click the first point. Undo fixes a vertex. The **Pensacola example** uses a demonstration rectangle, not a municipal boundary. Saving an area stores its outline in this browser. Export GeoJSON to preserve the geometry separately.
+
+Finishing or opening an area searches all records, keeping the radius but resetting the year, county, label and coverage filters. Apply those filters afterward. **All records in area** removes those filters without changing the boundary. **Clear area** removes just the boundary. The area summary, case list, comparisons and exports follow the same selection. **Summary CSV** includes product-specific usable counts, distinct dates and quartiles. **Cases CSV** includes each selected report and field.
+
+Point-in-polygon includes boundary points and uses the displayed Web Mercator segments. The full report circle is sampled even when it crosses the outline. The area panel summarizes report-time circle maxima or P90 values across available reports. Repeated reports contribute separately. Counts can reflect reporting practices and storm clustering. Recorded points have limited precision, and polygons are not drainage basins.
+
+The Explorer density map opens with extra regional context. Drag and wheel zoom are enabled on both the density and replay maps. The replay **Recenter** button resets its view. Zooming out shows boundary context outside the archived cutout without extrapolating MRMS data.
+
 ## Cases by impact
 
 Open **Cases by impact**, choose a year and county, then use **Previous** and **Next**. Choose 1, 3 or 5 km to update the case and group summaries together. Use **View case metrics** from the Explorer, or **View case** from Impact review. **Review label** opens the same report for manual correction. Saved changes affect live comparisons. These labels describe documented impacts, not official hazard categories.
