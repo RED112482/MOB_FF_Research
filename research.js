@@ -13,12 +13,15 @@ function view(i){
  $('review').hidden=i!==1
  $('timing').hidden=i!==2
  $('crestLab').hidden=i!==3
+ $('riseLab').hidden=i!==4
+ if(i===0)density.refresh()
  Array.from($('tabs').children).forEach((b,j)=>b.classList.toggle('active',j===i))
  if(i===1)reviewList()
  if(i===2)compare()
 }
 Array.from($('tabs').children).forEach((b,i)=>b.onclick=()=>view(i))
 for(const id of ['impactFilter','levelFilter'])names.forEach((n,i)=>$(id).add(new Option(i+' · '+n,i)))
+window.switchLab=view
 window.effectiveImpact=level
 window.reportImpact=r=>{
  const el=document.createElement('small')
@@ -27,7 +30,7 @@ window.reportImpact=r=>{
 }
 function reviewList(next){
  const mode=$('queue').value,q=$('findNote').value.toLowerCase()
- queue=D.filter(r=>({all:true,pilot:!!r.series[3],pending:!reviews[r.id],flagged:!!labels[r.id][3],done:!!reviews[r.id]})[mode]&&[r.id,r.place,r.county,r.note].join(' ').toLowerCase().includes(q))
+ queue=D.filter(r=>({all:true,pilot:canReplay(r),pending:!reviews[r.id],flagged:!!labels[r.id][3],done:!!reviews[r.id]})[mode]&&[r.id,r.place,r.county,r.note].join(' ').toLowerCase().includes(q))
  $('progress').textContent=Object.keys(reviews).length+' / '+D.length+' reviewed · '+queue.length+' matches'
  const list=$('reviewList')
  list.replaceChildren()

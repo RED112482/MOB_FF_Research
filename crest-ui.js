@@ -39,6 +39,8 @@ function load(){
  $('caseTitle').textContent=record.place+' · '+record.utc+' UTC · '+rad+' km'
  const r=D.find(d=>d.id===Number(caseId))
  $('caseReport').textContent=r?r.type+' · '+r.county+' · '+(r.note||'No remark'): 'User-specified reference point and time'
+ $('cMap').disabled=!r||!series
+ $('cMap').onclick=()=>window.openRise(r.id,rad,'usf',record.offset[cursor])
  $('cExport').disabled=!series
  $('casePosition').disabled=!series
  for(const id of ['cPeaks','caseClock','plotBox','cValues'])$(id).replaceChildren()

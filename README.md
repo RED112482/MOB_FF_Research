@@ -1,10 +1,40 @@
 # MOB Flood Lab
 
-Retrospective flood research for the Mobile/Pensacola forecast area. Open the GitHub Pages site or download and extract the full repository, then open index.html in a modern browser. Keep the playback directory beside index.html. For GitHub Pages use main and the repository root. The single HTML file alone contains report snapshots and the density map but lacks playback.
+Retrospective research for the Mobile/Pensacola forecast area. [Open the explorer](https://red112482.github.io/MOB_FF_Research/) or extract the full repository and open index.html in a modern browser with DecompressionStream. Keep all sibling files and directories together. The optional Streets layer needs internet access. GitHub Pages uses the repository root on main.
+
+## Report density
+
+Explore 675 LSRs. Heat and contours use the reported coordinates at source precision. Switch between reports and distinct UTC days. Zoom, pan, select a location to list the reports in that grid cell, or select an LSR to open its replay. Heat, contours, points, counts, primary highways and optional online streets have independent controls. Use **Fit region** to zoom out and **Clear cell** to restore the filtered list.
+
+Heat radius is Gaussian standard deviation in km with a cutoff at three standard deviations. Daily mode keeps the largest weight per day at each location. The logarithmic scale uses the peak at report points for the current filters. Contours trace 20, 40, 60 and 80 percent of log-scaled intensity. Zooming preserves the reference, changing filters recomputes it. The optional square grid uses approximate regional distances and raw counts. Reporting density depends on observation opportunity, event clustering and duplicated incidents. It cannot measure flood probability.
+
+## Replay ranges
+
+- **Replay ranges** follows the current filters and cell. Sort by the highest CREST unit streamflow or 10/30-minute change, choose 1, 3 or 5 km, and select a row to locate the first maximum. [Download all ranges](crest/replay-ranges.csv). Minimum and maximum refer to the series of circle maxima. The individual replay can also show the range of spatial P90.
+- **All CREST replays** includes 319 complete windows and 14 partial windows. Another 342 LSRs predate this archive and stay on the map. Native 0.01° tiles are 32 × 24 pixels. Each replay targets ten-minute grids from six hours before through one hour after the recorded LSR, with the latest prior grid at an off-cycle LSR. No gap filling. Usable grid counts exclude repeated cursor references. For partial windows, the stable spatial mask covers available frames only. Missing operands invalidate a change. Lagged changes use earlier source grids when available.
+- **25 multi-product replays** retains the two detailed cases. Select **Full CREST window** on those reports for the longer CREST view. Use the switched product’s grid timestamps when interpreting different update frequencies. CSV exports distinguish grid and cursor times.
+- **Rise analysis** links each case to the strongest pre-report rise for the selected lookback, radius and run length. **Same-cell level and rise** in a CREST replay shows the number of cells meeting either or both illustrative criteria at the cursor and jumps to the first joint occurrence observed anywhere before the LSR in that replay. The first observed hit may already be in progress. [Measurements](crest/rises.csv) · [Results and limitations](crest/rise-analysis.md).
+
+### Rebuild the new layers
+
+Run after the complete historical cohort below. Requires GDAL with GEOS, NumPy, curl and Node 20+ for the decoder tests. The partial fetch logs expected HTTP 404s for missing archive grids. Verify the published grid counts before releasing regenerated data. The map uses locally bundled Leaflet, d3-array and d3-contour with licenses in vendor. Street tiles are provided by [OpenStreetMap contributors](https://www.openstreetmap.org/copyright).
+
+```sh
+/usr/bin/python3 partial.py
+/usr/bin/python3 pack_crest.py
+/usr/bin/python3 ranges.py
+curl -fsSL https://www2.census.gov/geo/tiger/GENZ2020/shp/cb_2020_us_ua20_500k.zip -o urban.zip
+/usr/bin/python3 rise_study.py
+/usr/bin/python3 -m unittest test_rises
+node verify_replays.cjs
+curl -fsSLO https://www2.census.gov/geo/tiger/GENZ2023/shp/cb_2023_us_county_500k.zip
+curl -fsSLO https://www2.census.gov/geo/tiger/TIGER2023/PRIMARYROADS/tl_2023_us_primaryroads.zip
+/usr/bin/python3 basemap.py
+```
 
 ## CREST study and post-event review
 
-Open **CREST study** for all reports with complete archive listings. The original Explorer and Peak timing pages remain scoped to their two multi-product replays. Keep the full project directory together for offline use.
+Open **CREST study** for all reports with complete archive listings. Peak timing retains the two multi-product dates. Open grid replay transfers the study cursor and radius to the Explorer. Keep the full project directory together for offline use.
 
 - [Findings and limitations](crest/analysis.md) · [Per-report peak data](crest/paired-peaks.csv) · [Group statistics and held-out impact scores](crest/results.json)
 - Choose a date, report and radius. Click the aligned traces, use the slider or jump to a peak. The chart shows operational CREST maximum unit streamflow and both fixed-cell changes. A table tracks which grid cell supplies the maximum at each time. Export the series as CSV or print the selected case. The area is centered on the LSR. Directional offsets in a text location do not change its supplied coordinates.
@@ -70,7 +100,7 @@ Research only. No trained probabilities or validated warning thresholds. See the
 
 ## Historical extraction engine
 
-The April 7, 2025 replay contains 11 reports. Select **All extracted reports** to include the 14 original June cases. Browser CSV exports use one row per report and grid time for the selected radius and statistic. April-2025.csv includes all radii, both statistics, change fields, quality flags and the NOAA source URL for each sample.
+The April 7, 2025 replay contains 11 reports. Select **25 multi-product replays** to include the 14 original June cases. Browser CSV exports use one row per report and grid time for the selected radius and statistic. April-2025.csv includes all radii, both statistics, change fields, quality flags and the NOAA source URL for each sample.
 
 Install Python 3.10+, NumPy, curl and GDAL Python bindings with GRIB support. On Ubuntu install python3-gdal, python3-numpy and curl. From the repo root run
 
@@ -123,7 +153,7 @@ Use the same Python and GDAL environment as the CREST engine. Run from the repos
 
 Select a density cell with an extracted report, open a replay or choose a report from the list. The product selector and clickable snapshot rows switch the report-centered grid. Use +/− for 1× to 8× zoom, toggle Values for grid labels at 4× or higher, and hover or tap for cell-center coordinates and the numeric value. The white dot marks the LSR. The dashed ring follows the sampling radius. Yellow lines are approximate county outlines. Gray hatching denotes missing cells.
 
-The offline map uses 64 × 48 native 0.01° cells, north up, centered on each report. Values are rounded to hundredths after unit conversion. Grid tiles require a browser supporting DecompressionStream. The standalone fallback includes April snapshots and June CREST. The playback directory contains the complete time series for both cases. The change layer uses the difference at the same cell 30 minutes earlier when both frames are cached. It can differ from the time series change in a neighborhood maximum. The selected grid is timestamped separately from the cursor. No spatial interpolation between reports is used.
+The multi-product map uses 64 × 48 native 0.01° cells, north up, centered on each report. Values are rounded to hundredths after unit conversion. Grid tiles require a browser supporting DecompressionStream. The playback directory contains the complete time series for both cases. The change layer uses the difference at the same cell 30 minutes earlier when both frames are cached. It can differ from the time series change in a neighborhood maximum. The selected grid is timestamped separately from the cursor. No spatial interpolation between reports is used.
 
 CREST, QPE, rain rate and CREST change use the [Toolkit color stops](https://github.com/RED112482/mrms-cusf-viewer/blob/81e865a8617ca7dc033523981d09192a84ab816e/app.py). Saturation, QPE/FFG and ARI use separate exploratory scales. Values beyond the legend use endpoint colors. The numeric probe retains the original range.
 
