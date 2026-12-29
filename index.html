@@ -104,8 +104,84 @@ b,a,small{color:var(--teal)}small{font-size:12px}p{color:#d5e0ed}h3{font-size:17
 #heatPeak{color:#9db4c6}
 </style>
 <header><small>WFO MOBILE / PENSACOLA</small><h1>MRMS Flood Impact Explorer</h1><span>2016–2026　 •　 Retrospective research only</span></header>
-<nav id="tabs" class="flex"><button class="active">Explorer</button><button>Impact review</button><button>Peak timing</button><button>CREST study</button><button>Rise analysis</button></nav>
+<nav id="tabs" class="flex"><button class="active">Explorer</button><button>Impact review</button><button>Cases by impact</button><button>Peak timing</button><button>CREST study</button><button>Rise analysis</button></nav>
 <div id="research" hidden>
+<section id="caseLab" hidden>
+<style>
+#caseLab{font-size:14px}
+#caseLab h2,#caseLab h3{margin:0 0 6px}
+#caseLab label{font-size:12px;color:#b3c9df}
+#caseLab select{max-width:100%}
+#caseLab .casePair{display:grid;grid-template-columns:minmax(280px,34%) minmax(0,1fr);gap:16px;margin-top:14px}
+#caseLab article{background:#0a1523;border:1px solid #273b50;border-radius:12px;padding:16px;min-width:0}
+#caseLab small{display:block;color:#afc5da;line-height:1.6}
+#caseLab #caseList{max-height:615px;overflow:auto}
+#caseList button{width:100%;margin:3px 0;text-align:left;font-size:13px}
+#caseList .caseBadge{float:right}
+.caseBadge{border-radius:6px;font-weight:600;font-size:12px;padding:2px 7px;display:inline-block;background:#172638;color:var(--caseColor);border:1px solid var(--caseColor)}
+#caseLab td,#caseLab th{white-space:nowrap;font-size:13px;font-variant-numeric:tabular-nums}
+#caseLab td button{font-size:13px;padding:2px 5px;margin:0;color:#93e9e1}
+#caseLab blockquote{font-size:14px;margin:10px 0;padding:8px 12px;border-left:3px solid #61ddd5;background:#102131}
+#caseLab .usable{color:#79dfd0}
+#caseLab .caseChosen{background:#19364a}
+#caseLab .flex{margin:5px 0}
+#caseLab .caseBar{display:inline-block;background:#20344c;width:90px;height:8px;border-radius:4px;overflow:hidden}
+#caseLab .caseBar i{height:100%;display:block}
+#caseLab summary{cursor:pointer;color:#8eeadf}
+#caseLab #caseStats{margin-top:14px}
+#caseLab #caseCounts{color:#85e9db;font-size:13px;margin-top:8px}
+@media(max-width:880px){#caseLab .casePair{grid-template-columns:1fr}#caseLab #caseList{max-height:230px}#caseLab article{padding:10px}}
+</style>
+<h2>Cases by impact</h2>
+<small>Choose a year or county, then select an LSR to see its MRMS values. All times UTC.</small>
+<div class="flex" id="caseFilters">
+<label>Year <select id="caseYear"><option value="">All years</option></select></label>
+<label>County <select id="caseCounty"><option value="">All counties</option></select></label>
+<label>Impact <select id="caseLevel"><option value="">All levels</option></select></label>
+<label>Labels <select id="caseSource"><option value="">All sources</option><option>Reviewed</option><option>Auto-filled</option><option>Provisional</option></select></label>
+<label>Radius <select id="caseKm"><option value="1">1 km</option><option value="3" selected>3 km</option><option value="5">5 km</option></select></label>
+<label><input type="checkbox" id="caseAvailable">With MRMS only</label>
+<button id="caseReset">Reset</button>
+</div>
+<div id="caseCounts" role="status"></div>
+<div class="casePair">
+<article>
+<div class="flex"><button id="casePrev">← Previous</button><span id="caseNumber"></span><button id="caseNext">Next →</button></div>
+<div id="caseList"></div>
+</article>
+<article id="caseDetail">
+<div id="caseIdentity"></div>
+<blockquote id="caseWords"></blockquote>
+<div class="flex"><button id="caseClassify">Review label</button><button class="primary" id="caseReplay">Open replay</button><button id="caseDownload">Case CSV</button></div>
+<div id="caseValues">
+<h3 id="caseCaption"></h3>
+<small>Select a product to open its replay. Each row uses the latest scheduled grid at or before the LSR.</small>
+<div class="scroll" id="caseProducts"></div>
+<small id="casePrior"></small>
+<small>Max and P90 describe grid cells inside the circle. Different products may peak at different cells. Age is minutes before the recorded report. Cells shows valid / total.</small>
+</div>
+<p id="caseUnavailable">This report predates the connected MRMS archive. Its remark and classification remain available.</p>
+</article>
+</div>
+<article id="caseStats">
+<h3>Compare MRMS values by impact</h3>
+<div class="flex">
+<select id="caseField" aria-label="Comparison product"></select>
+<select id="caseStatistic" aria-label="Spatial statistic"><option>Circle max</option><option>Circle P90</option></select>
+<select id="caseGroup" aria-label="Compare by"><option>By impact</option><option>By county</option><option>By year</option><option>By urban area</option></select>
+<button id="caseExport">Export filtered cases</button>
+</div>
+<small id="caseBasis"></small>
+<div class="scroll" id="caseComparison"></div>
+<details id="matrixPanel"><summary>All products by severity</summary>
+<small>Each cell shows the median and number of usable reports at that level. Select a product to see the full breakdown above. These are the current filtered cases.</small>
+<div id="caseMatrix" class="scroll"></div></details>
+<details><summary>How to interpret the comparisons</summary>
+<p>Each LSR contributes one spatial statistic. The table gives its median and interquartile range among reports with valid data. Dates count distinct UTC report dates with data. Multiple reports can represent one incident. Urban area is the 2020 Census classification of the report point from the complete CREST study. It does not describe the watershed. Other cases remain unclassified. Small groups, report delays, urban reporting patterns and storm mix can change these results.</p>
+<p>Level 0 means the remark lacks sufficient detail. Auto-filled and provisional labels are unverified. Choose Reviewed for human labels only. These samples describe reported impacts and cannot establish flood probability or local warning thresholds.</p>
+</details>
+</article>
+</section>
 <section id="review">
 <style>
 #assistantCard{border:1px solid #275566;background:#102737;border-radius:9px;padding:12px;margin:10px 0;font-size:13px}
@@ -126,14 +202,14 @@ b,a,small{color:var(--teal)}small{font-size:12px}p{color:#d5e0ed}h3{font-size:17
 <p>The model compares single words and word pairs in remarks using TF-IDF and cosine similarity. Up to five nearby labeled examples vote. It excludes the current report and falls back to the original rules when evidence is weak. Similarity measures text overlap, not probability. Repeated reports and negation can mislead it. Only a saved human decision changes the effective label.</p>
 <button id="backup">Back up training JSON</button> <label>Merge backup <input id="importReviews" type="file" accept=".json"></label><p>Existing reviews win conflicts. Keep notes and exports local if they contain sensitive information.</p></details>
 <p>Assign the highest impact supported by the remark. MRMS values stay hidden here. These research labels describe reported consequences and do not correspond to official warning categories.</p>
-<div class="flex"><select id="queue" aria-label="Review queue"><option value="all">All reports</option><option value="learn">Learning session</option><option value="conflict">Model disagrees with rules</option><option value="auto">Auto-filled</option><option value="diff">Auto-fill differs from current suggestion</option><option value="pending">Unassigned</option><option value="flagged">Flagged wording</option><option value="done">Reviewed</option></select><input id="findNote" placeholder="Search place, county, ID or text"><button id="labelCSV">Export all labels</button><span id="progress"></span></div>
+<div class="flex"><select id="reviewYear" aria-label="Review year"><option value="">All years</option></select><select id="reviewCounty" aria-label="Review county"><option value="">All counties</option></select><select id="queue" aria-label="Review queue"><option value="all">All reports</option><option value="learn">Learning session</option><option value="conflict">Model disagrees with rules</option><option value="auto">Auto-filled</option><option value="diff">Auto-fill differs from current suggestion</option><option value="pending">Unassigned</option><option value="flagged">Flagged wording</option><option value="done">Reviewed</option></select><input id="findNote" placeholder="Search place, county, ID or text"><button id="labelCSV">Export all labels</button><span id="progress"></span></div>
 <div class="grid"><div><div id="reviewList"></div></div><div id="reviewCard">
 <h3 id="reviewPlace"></h3><small id="reviewMeta"></small><div id="labelState" style="color:#ffc983"></div><p id="remark"></p>
 <label><input id="blind" type="checkbox">Hide suggestions</label>
 <div id="assistantCard"><div id="suggestion"></div><p id="modelWhy"></p><details><summary>Similar training reports</summary><div id="examples"></div></details><button id="useHint">Select suggested level</button></div>
 <div id="levelButtons"></div>
 <label>Review notes<input id="reviewNote" placeholder="Uncertainty, correction or related report"></label>
-<div class="flex"><button class="primary" id="applyReview">Save &amp; next</button><button id="undoReview">Revert to provisional</button><button id="skipReview">Skip</button></div>
+<div class="flex"><button class="primary" id="applyReview">Save &amp; next</button><button id="undoReview">Revert to provisional</button><button id="skipReview">Skip</button><button id="reviewCase">View case</button></div>
 <details id="evidence"><summary>Show provisional label and matched text</summary><p id="reason"></p></details>
 </div></div>
 <small id="localMessage">Reviews stay in this browser for this site. Export to retain a copy. The timing view uses your reviewed labels.</small>
@@ -387,7 +463,7 @@ function renderSnapshot(r){
   const tr=table.insertRow()
   row.forEach(value=>tr.insertCell().textContent=value)
   const key=Object.keys(fields).find(k=>fields[k]===row[0])
-  if(key&&(timeline?.layers[key]||rasterData[r.id]?.[key])){
+  if(key&&(timeline?.layers[key]||canReplay(r))){
    tr.tabIndex=0
    tr.title='View '+row[0]+' grid'
    tr.onclick=()=>{
@@ -418,6 +494,10 @@ for(let [t,s] of [['small',r.type+'　/　'+r.time+' UTC'],['h3',r.place+' • '
 let info=document.createElement('p')
 info.textContent='Archive listing • '+(r.coverage||'Pending')+ ' · '+replayRange(r)
 detail.append(info);window.reportImpact?.(r)
+const caseLink=document.createElement('button')
+caseLink.textContent='View case metrics'
+caseLink.onclick=()=>inspectCase(r)
+detail.insertBefore(caseLink,info)
 if(!focused){
  const loc=document.createElement('button')
  loc.textContent='Zoom to LSR'
@@ -903,7 +983,10 @@ el('startTime').onclick=()=>go(0)
 <script src="impact-data.js"></script>
 <script src="learning.js"></script>
 <script src="archive.js"></script>
+<script src="case-data.js"></script>
+<script>for(const r of D)if(window.caseMetrics?.[r.id])r.snapshot=window.caseMetrics[r.id]</script>
 <script src="research.js"></script>
+<script src="cases.js"></script>
 <script src="crest/study.js"></script>
 <script src="crest-ui.js"></script>
 <script src="rise-data.js"></script>

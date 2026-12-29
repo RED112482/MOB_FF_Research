@@ -8,6 +8,7 @@ const human=id=>reviews[id]&&!reviews[id].auto
 const statusOf=id=>human(id)?'Reviewed':reviews[id]?.auto?'Auto-filled':'Provisional'
 const level=id=>reviews[id]?.level??labels[id][0]
 const desc=['Insufficient detail or threatened impacts only','Reported inundation without a higher documented impact','Deep road water, closure, stalled vehicle or evacuation','Water entering buildings or physical damage','Rescues or people trapped']
+const views=[0,1,5,2,3,4]
 function view(i){
  pause()
  document.querySelector('main').hidden=i!==0
@@ -16,15 +17,25 @@ function view(i){
  $('timing').hidden=i!==2
  $('crestLab').hidden=i!==3
  $('riseLab').hidden=i!==4
+ $('caseLab').hidden=i!==5
+ if(i===5)window.renderCases()
  if(i===0)density.refresh()
- Array.from($('tabs').children).forEach((b,j)=>b.classList.toggle('active',j===i))
+ Array.from($('tabs').children).forEach((b,j)=>b.classList.toggle('active',views[j]===i))
  if(i===1)reviewList(current?.id)
  if(i===2)compare()
 }
-Array.from($('tabs').children).forEach((b,i)=>b.onclick=()=>view(i))
+Array.from($('tabs').children).forEach((b,i)=>b.onclick=()=>view(views[i]))
 for(const id of ['impactFilter','levelFilter'])names.forEach((n,i)=>$(id).add(new Option(i+' · '+n,i)))
 window.switchLab=view
+window.impactStatus=statusOf
 window.effectiveImpact=level
+window.reviewReport=id=>{
+ $('queue').value='all'
+ $('findNote').value=$('reviewYear').value=$('reviewCounty').value=''
+ current=byId.get(id)
+ view(1)
+}
+$('reviewCase').onclick=()=>window.inspectCase(current)
 window.reportImpact=r=>{
  const el=document.createElement('small')
  el.textContent=statusOf(r.id)+' · '+level(r.id)+' · '+names[level(r.id)]
@@ -43,6 +54,7 @@ function bulk(clear){
   })
  for(const [id,v] of changes)if(v)reviews[id]=v;else delete reviews[id]
  if(!clear)$('useSeeds').checked=true
+ $('reviewYear').value=$('reviewCounty').value=''
  $('queue').value=clear?'all':'auto'
  $('findNote').value=''
  persist();reviewList();refreshLabels()
@@ -126,7 +138,7 @@ function persist(){
 
 function reviewList(next){
  const mode=$('queue').value,q=$('findNote').value.toLowerCase()
- queue=D.filter(r=>({all:true,learn:!human(r.id),auto:!!reviews[r.id]?.auto,diff:mode==='diff'&&reviews[r.id]?.auto&&learner.suggest(r).level!==level(r.id),conflict:mode==='conflict'&&!human(r.id)&&learner.suggest(r).level!==labels[r.id][0],pending:!reviews[r.id],flagged:!!labels[r.id][3],done:!!human(r.id)})[mode]&&[r.id,r.place,r.county,r.note].join(' ').toLowerCase().includes(q))
+ queue=D.filter(r=>r.time.startsWith($('reviewYear').value)&&(!$('reviewCounty').value||r.county===$('reviewCounty').value)&&({all:true,learn:!human(r.id),auto:!!reviews[r.id]?.auto,diff:mode==='diff'&&reviews[r.id]?.auto&&learner.suggest(r).level!==level(r.id),conflict:mode==='conflict'&&!human(r.id)&&learner.suggest(r).level!==labels[r.id][0],pending:!reviews[r.id],flagged:!!labels[r.id][3],done:!!human(r.id)})[mode]&&[r.id,r.place,r.county,r.note].join(' ').toLowerCase().includes(q))
  if(mode==='learn'){
   const rank=r=>{
    const v=learner.suggest(r)
@@ -185,7 +197,7 @@ function save(revert){
  reviewList($('queue').value==='learn'?undefined:next?.id)
  refreshLabels()
 }
-$('queue').onchange=$('findNote').oninput=()=>reviewList()
+$('reviewYear').onchange=$('reviewCounty').onchange=$('queue').onchange=$('findNote').oninput=()=>reviewList()
 $('applyReview').onclick=()=>save(false)
 $('undoReview').onclick=()=>save(true)
 $('skipReview').onclick=()=>select(advance())

@@ -2,6 +2,25 @@
 
 Retrospective research for the Mobile/Pensacola forecast area. [Open the explorer](https://red112482.github.io/MOB_FF_Research/) or extract the full repository and open index.html in a modern browser with DecompressionStream. Keep all sibling files and directories together. The optional Streets layer needs internet access. GitHub Pages uses the repository root on main.
 
+## Cases by impact
+
+Open **Cases by impact**, choose a year and county, then use **Previous** and **Next**. Choose 1, 3 or 5 km to update the case and group summaries together. Use **View case metrics** from the Explorer, or **View case** from Impact review. **Review label** opens the same report for manual correction. Saved changes affect live comparisons. These labels describe documented impacts, not official hazard categories.
+
+**At report time** shows the maximum and spatial 90th percentile of valid cells in the selected circle for each of the twelve native products. The selected timestamp is the latest scheduled grid at or before the LSR, with age in minutes. This alignment does not account for ingestion delays. No substitution is made for missing grids. Grid center distance uses the regional approximation in extract.py. CREST values use cfs/smi. For complete CREST windows an additional line reports the strongest circle maximum strictly before the LSR, using the existing fixed-cell support from the CREST study. Each product button opens the corresponding replay at the LSR and selected radius. Additional replay dates and products may require a large NOAA download, while the case table itself is bundled.
+
+**Compare MRMS values by impact** computes medians, interquartile ranges and maxima across reports for the selected spatial statistic. Use **All products by severity** for a matrix of medians with sample sizes. The filters apply to all results and exports. Choose **Reviewed** to exclude automatic and provisional labels. The county is from the original LSR. The urban area is from the existing 2020 Census point classification for complete CREST study cases only. Neither delineates a drainage basin. Unclassified locations remain separate. Repeated reports, unequal storm samples, window age, incomplete coverage and reporting delay limit comparisons. There are no non-event controls or estimated warning thresholds.
+
+The case and selection CSVs contain one row per LSR and product at the selected radius. Null measurements remain blank. **Coverage** is the CREST window inventory. For each product, check the valid cell count separately. The snapshots do not include remark classifications from other users. Saved labels come from this browser.
+
+To regenerate from the repository root with GDAL and NumPy installed, run
+
+```sh
+/usr/bin/python3 case_metrics.py --download --workers 4
+/usr/bin/python3 verify_cases.py
+```
+
+The extractor deduplicates product and native UTC grid pairs across reports, checks metadata via grids.py and caches regional arrays. A second download pass retries unavailable files. Verification compares timestamps, units, spatial statistics, archived April snapshot values and compatible CREST series.
+
 ## Select a report
 
 Choose **LSR date** from all 141 UTC report dates or use **Through** for a date range. Select a report from the list or map. The 333 archive-backed reports support CREST plus on-demand soil saturation, precipitation rate, radar QPE, QPE/FFG and QPE/ARI. The latter three have 1, 3 and 6 hour fields. The 342 older reports are available for mapping and labeling. Their MRMS grids are outside the connected archive.
@@ -127,7 +146,7 @@ Install Python 3.10+, NumPy, curl and GDAL Python bindings with GRIB support. On
 
 ## Multi-product extraction
 
-Open **April 7, 2025 · 12 products** and select a report. The table below the map shows the latest scheduled grid at or before the LSR for each field. Switch between 1, 3 and 5 km. Export snapshots for the filtered reports at that radius. The original CREST time series and export remain separate.
+Choose an LSR date and select an archive-backed report. The table below the map shows the latest scheduled grid at or before the LSR for each field. Switch between 1, 3 and 5 km. Export snapshots for the filtered reports at that radius. The original CREST time series and export remain separate.
 
 [April snapshots](April-predictors.csv) include all three radii and source URLs. The archived fields used here follow the [NSSL operational GRIB table](https://www.nssl.noaa.gov/projects/mrms/operational/tables.php).
 
