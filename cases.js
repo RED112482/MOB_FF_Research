@@ -14,8 +14,19 @@ const source=id=>window.impactStatus(id)
 const label=id=>window.effectiveImpact(id)
 const urban=r=>window.riseData?.[0]?.[r.id]?.[0]||'Unclassified'
 const radius=()=>+$('caseKm').value
-const value=(r,k)=>r.snapshot?.[k]?.values[radius()]
-const available=r=>Object.keys(fields).some(k=>value(r,k)?.[0]!=null)
+const minutes=()=>+$('caseWindow').value
+const basis=()=>minutes()?'Peak over '+minutes()+' min through LSR':'LSR time only'
+const details=(r,k)=>reviewHour.summary(r,k,radius(),minutes())
+const value=(r,k)=>details(r,k).values
+function openCase(r,key='usf'){
+ const same=all.filter(v=>v.x===r.x&&v.y===r.y)
+ reviewHour.open(r,same.concat(all.filter(v=>!same.includes(v))),{key,km:radius(),mins:minutes(),mark:pick,update:(km,mins,item)=>{
+  $('caseKm').value=km
+  $('caseWindow').value=mins
+  render(item.id)
+ }})
+}
+const available=r=>!!r.snapshot&&Object.keys(fields).some(k=>value(r,k)?.[0]!=null)
 let all=[],current=null
 function node(tag,text,css){
  const e=document.createElement(tag)
@@ -62,26 +73,18 @@ function pick(r,scroll=true){
  $('caseWords').textContent=r.note||'No remark recorded'
  $('caseClassify').onclick=()=>window.reviewReport(r.id)
  $('caseReplay').hidden=!canReplay(r)
- $('caseReplay').onclick=()=>openRise(r.id,radius(),'usf',0)
+ $('caseReplay').onclick=()=>openCase(r)
  $('caseDownload').onclick=()=>exportRows([r])
  $('caseUnavailable').hidden=!!r.snapshot
  $('caseValues').hidden=!r.snapshot
  if(!r.snapshot)return
- $('caseCaption').textContent='At report time · '+radius()+' km radius'
- const body=table('caseProducts',['Product','Max','P90','Units','Grid UTC','Age','Cells'],Object.entries(fields).map(([key,name])=>{
-  const s=r.snapshot[key],v=value(r,key)
-  const btn=button(name,()=>openRise(r.id,radius(),key,0))
-  return [btn,displayValue(v[0]),displayValue(v[1]),s.unit,v[2]?s.utc.slice(5):'—',v[2]?s.age+'m':'—',v[2]+'/'+v[3]]
+ $('caseCaption').textContent=basis()+' · '+radius()+' km radius'
+ const body=table('caseProducts',['Product','Max','P90','Units','Max UTC','Before','Grids'],Object.entries(fields).map(([key,name])=>{
+  const s=details(r,key),v=s.values,flat=s.ties>1&&s.ties===s.n
+  return [button(name,()=>openCase(r,key)),displayValue(v[0]),displayValue(v[1]),unit(key),flat?'Flat':s.max?reviewHour.iso(r,s.max[0]).slice(5):'—',s.max&&!flat?s.max[0]+'m':'—',s.n+'/'+s.rows.length]
  }))
  body.rows[Object.keys(fields).indexOf($('caseField').value)].className='caseChosen'
- const record=window.crestStudy[0][r.id],series=record?.radii[radius()]
- let prior='Prior comparison unavailable for incomplete windows or missing cells.'
- if(series){
-  const vals=series.values.map((v,i)=>record.offset[i]<0?v[0]:-Infinity)
-  const peak=Math.max(...vals)
-  prior='Highest CREST before the report · '+displayValue(peak)+' cfs/smi · '+(-record.offset[vals.indexOf(peak)])+' min before LSR · up to 6 h lookback'
- }
- $('casePrior').textContent=prior
+ $('casePrior').textContent='Sampling every 10 minutes plus the report target. Hourly QPE may have just one grid. The LSR time may be delayed.'
 }
 function quantile(sorted,p){
  if(!sorted.length)return null
@@ -104,7 +107,7 @@ function compareCases(){
  })
  if(mode)summary.sort((a,b)=>mode!==2?a.g.localeCompare(b.g):b.g.localeCompare(a.g))
  const upper=Math.max(.01,...summary.map(s=>s.median||0))
- $('caseBasis').textContent=fields[k]+' ('+unit(k)+') · '+radius()+' km · report time · '+$('caseStatistic').value+' per report · '+all.filter(r=>source(r.id)==='Reviewed').length+' human-reviewed among '+all.length+' selected'
+ $('caseBasis').textContent=fields[k]+' ('+unit(k)+') · '+radius()+' km · '+basis()+' · '+$('caseStatistic').value+' per report · '+all.filter(r=>source(r.id)==='Reviewed').length+' human-reviewed among '+all.length+' selected'
  table('caseComparison',[['Level','County','Year','Urban area'][mode],'Usable / selected','Dates','Median','Relative median','Middle 50%','Highest'],summary.map(({g,rows,usable,a,median})=>{
   const bar=node('span',null,'caseBar'),fill=node('i')
   fill.style.width=100*median/upper+'%'
@@ -130,22 +133,22 @@ function matrix(){
  }))
 }
 function exportRows(rows){
- const data=[['id','reportUTC','county','urbanArea2020','place','lat','lon','type','level','impact','labelSource','remark','radiusKm','product','unit','scheduledGridUTC','ageMin','maximum','p90','validCells','totalCells','coverage','studyArea']]
+ const data=[['id','reportUTC','county','urbanArea2020','place','lat','lon','type','level','impact','labelSource','remark','radiusKm','product','unit','maxGridUTC','maxAgeMin','maximum','p90','validCellsAtMax','totalCells','coverage','studyArea','lookbackMin','p90GridUTC','p90AgeMin','usableGrids','scheduledGrids','atLSRMax','atLSRP90','maxTies']]
  for(const r of rows)for(const [k,name] of Object.entries(fields)){
-  const s=r.snapshot?.[k],v=value(r,k)
-  data.push([r.id,r.time,r.county,urban(r),r.place,r.y,r.x,r.type,label(r.id),names[label(r.id)],source(r.id),r.note,radius(),name,unit(k),s?.utc??'',s?.age??'',v?.[0]??'',v?.[1]??'',v?.[2]??'',v?.[3]??'',r.coverage,studyArea.title])
+  const s=details(r,k),v=s.values
+  data.push([r.id,r.time,r.county,urban(r),r.place,r.y,r.x,r.type,label(r.id),names[label(r.id)],source(r.id),r.note,radius(),name,unit(k),s.max?reviewHour.iso(r,s.max[0]):'',s.max?.[0]??'',v?.[0]??'',v?.[1]??'',v?.[2]??'',r.snapshot?v[3]:'',r.coverage,studyArea.title,minutes(),s.p90?reviewHour.iso(r,s.p90[0]):'',s.p90?.[0]??'',s.n,s.rows.length,s.last?.[s.c]??'',s.last?.[s.c+1]??'',s.ties])
  }
  downloadRows(data,'MOB-impacts-'+radius()+'km-'+(rows.length===1?rows[0].id:'selection')+'.csv')
 }
 function render(id=current?.id){
  const y=$('caseYear').value,c=$('caseCounty').value,l=$('caseLevel').value,s=$('caseSource').value
  all=D.filter(r=>studyArea.matches(r)&&r.time.startsWith(y)&&(!c||r.county===c)&&(!l||label(r.id)===+l)&&(!s||source(r.id)===s)&&(!$('caseAvailable').checked||available(r))).reverse()
- $('caseCounts').textContent=all.length+' reports · '+all.filter(available).length+' with MRMS · '+all.filter(r=>Object.keys(fields).every(k=>value(r,k)?.[0]!=null)).length+' with all 12 products · '+radius()+' km'
+ $('caseCounts').textContent=all.length+' reports · '+all.filter(available).length+' with MRMS · '+all.filter(r=>Object.keys(fields).every(k=>value(r,k)?.[0]!=null)).length+' with all 12 products · '+all.filter(r=>available(r)&&Object.keys(fields).some(k=>{const x=details(r,k);return x.n<x.rows.length})).length+' with gaps · '+radius()+' km · '+basis()
  $('caseExport').disabled=!all.length
  const list=$('caseList')
  list.replaceChildren()
  for(const r of all){
-  const b=button('',()=>pick(r,false))
+  const b=button('',()=>openCase(r))
   b.append(badge(label(r.id)),r.time+' · #'+r.id,node('small',r.place+' · '+r.county+' · '+(available(r)?source(r.id):'No MRMS')))
   list.append(b)
  }
@@ -160,7 +163,7 @@ function areaSummary(){
  const j=$('areaStat').selectedIndex
  const withData=all.filter(available)
  const years=unique(all.map(r=>r.time.slice(0,4)))
- $('areaTitle').textContent=studyArea.title+' · '+radius()+' km per LSR'
+ $('areaTitle').textContent=studyArea.title+' · '+radius()+' km · '+basis()
  $('areaTotal').textContent=all.length+' reports · '+days(all)+' UTC dates'+(years.length?' · '+years[0]+(years.length>1?'–'+years.at(-1):''):'')+' · '+withData.length+' with MRMS · '+all.filter(r=>source(r.id)==='Reviewed').length+' reviewed'
  $('areaLevels').replaceChildren(...names.map((name,i)=>{
   const item=badge(i)
@@ -169,8 +172,8 @@ function areaSummary(){
   return item
  }))
  $('areaCSV').disabled=$('areaSummaryCSV').disabled=!all.length
- const csv=[['area','yearFilter','countyFilter','impactFilter','sourceFilter','onlyWithMRMS','km','statistic','reports','UTC_dates','humanReviewed','L0','L1','L2','L3','L4','field','unit','usableReports','usableDates','p25','median','p75','highest']]
- const base=[studyArea.title,...['caseYear','caseCounty','caseLevel','caseSource'].map(id=>$(id).value||'all'),$('caseAvailable').checked,radius(),$('areaStat').value,all.length,days(all),all.filter(r=>source(r.id)==='Reviewed').length,...names.map((_,i)=>all.filter(r=>label(r.id)===i).length)]
+ const csv=[['area','yearFilter','countyFilter','impactFilter','sourceFilter','onlyWithMRMS','km','lookbackMin','statistic','reports','UTC_dates','humanReviewed','L0','L1','L2','L3','L4','field','unit','usableReports','usableDates','p25','median','p75','highest']]
+ const base=[studyArea.title,...['caseYear','caseCounty','caseLevel','caseSource'].map(id=>$(id).value||'all'),$('caseAvailable').checked,radius(),minutes(),$('areaStat').value,all.length,days(all),all.filter(r=>source(r.id)==='Reviewed').length,...names.map((_,i)=>all.filter(r=>label(r.id)===i).length)]
  $('areaSummaryCSV').onclick=()=>downloadRows(csv,'MOB-area-summary-'+radius()+'km.csv')
  table('areaTable',['Product','Unit','LSRs','Median','Middle 50%','Highest'],Object.entries(fields).map(([k,name])=>{
   const a=all.map(r=>value(r,k)?.[j]).filter(v=>v!=null).sort((a,b)=>a-b)
@@ -180,11 +183,11 @@ function areaSummary(){
 }
 $('areaStat').onchange=areaSummary
 $('areaCSV').onclick=()=>exportRows(all)
-studyArea.connect(render,r=>{pick(r);$('caseDetail').scrollIntoView({block:'start'})},()=>reset(true))
+studyArea.connect(render,r=>openCase(r),()=>reset(true))
 function reset(keepRadius=false){
  for(const key of ['caseYear','caseCounty','caseLevel','caseSource'])$(key).value=''
  $('caseAvailable').checked=false
- if(!keepRadius)$('caseKm').value='3'
+ if(!keepRadius){$('caseKm').value='3';$('caseWindow').value='60'}
 }
 $('casePrev').onclick=()=>pick(all[all.indexOf(current)-1])
 $('caseNext').onclick=()=>pick(all[all.indexOf(current)+1])

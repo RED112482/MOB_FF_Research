@@ -26,7 +26,7 @@ const studyArea=(()=>{
   }
   return yes
  }
- let map,points,shape,sketch,ring=[],ids=null,draft=null,name='',saved=[],selected,refresh,focus,resetFilters
+ let hits=[],map,points,shape,sketch,ring=[],ids=null,draft=null,name='',saved=[],selected,refresh,focus,resetFilters
  const example={name:'Pensacola example',ring:[[30.51502685, -87.32884536], [30.51502685, -87.11193275], [30.36104556, -87.11193275], [30.36104556, -87.32884536]]}
  const storage='MOB-study-areas-1'
  try{saved=JSON.parse(localStorage.getItem(storage)||'[]').filter(s=>typeof s.name==='string'&&valid(s.ring))}catch{saved=[]}
@@ -66,7 +66,15 @@ const studyArea=(()=>{
    $('areaCity').value=''
   }
   map.on('click',e=>{
-   if(!draft)return
+   if(!draft){
+    let candidate=null,dist=13
+    for(const r of hits){
+     const d=map.latLngToContainerPoint([r.y,r.x]).distanceTo(e.containerPoint)
+     if(d<dist){dist=d;candidate=r}
+    }
+    if(candidate)focus(candidate)
+    return
+   }
    const p=e.latlng
    if(draft.length>=3&&map.latLngToContainerPoint(draft[0]).distanceTo(e.containerPoint)<12){finish();return}
    if(draft.length&&map.latLngToContainerPoint(draft.at(-1)).distanceTo(e.containerPoint)<4)return
@@ -96,7 +104,7 @@ const studyArea=(()=>{
   else{
    map.doubleClickZoom.enable()
    sketch.clearLayers()
-   $('areaHelp').textContent='Wheel or +/− to zoom. Select Draw polygon to outline an area. Bright points match the filters. Select a point to open its report below.'
+   $('areaHelp').textContent='Wheel or +/− to zoom. Select Draw polygon to outline an area. Bright points match the filters. Select a bright point for radar review.'
   }
  }
  function apply(path,title='',reset=false){
@@ -150,18 +158,18 @@ const studyArea=(()=>{
   selected=r
   if(!map)return
   if(map.activeReport)map.activeReport.remove()
-  if(r)map.activeReport=L.circleMarker([r.y,r.x],{radius:8,weight:2,color:'#fff',fill:false,interactive:false}).addTo(map)
+  if(r)map.activeReport=L.circleMarker([r.y,r.x],{radius:8,weight:3,color:'#fff',fill:false,interactive:false}).addTo(map)
  }
  function draw(rows){
   $('areaTag').textContent=' · '+(ids?(name||'Drawn area')+' · '+rows.length+' of '+ids.size+' reports':'All locations')
   if(!panel.open)return
   init();map.invalidateSize({pan:false})
   points.clearLayers()
+  hits=rows
   const subset=new Set(rows)
   for(const r of D){
    const hit=subset.has(r)
-   const marker=L.circleMarker([r.y,r.x],{radius:hit?4:2,weight:1,color:hit?'#062733':'#52647d',fillColor:hit?'#68f5db':'#627386',fillOpacity:hit?.9:.35,interactive:hit,bubblingMouseEvents:true}).addTo(points)
-   if(hit)marker.on('click',()=>{if(!draft)focus(r)})
+   L.circleMarker([r.y,r.x],{radius:hit?4:2,weight:1,color:hit?'#062733':'#52647d',fillColor:hit?'#68f5db':'#627386',fillOpacity:hit?.9:.35,interactive:false,bubblingMouseEvents:true}).addTo(points)
   }
   highlight(selected)
  }

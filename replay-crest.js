@@ -90,9 +90,9 @@ function showRanges(){
  }
 }
 let jumpRise=null
-window.openRise=(id,radius,key,end)=>{
+window.openRise=(id,radius,key,end,preserve=false)=>{
  switchLab(0)
- resetAll()
+ if(!preserve||!list.some(r=>r.id===id))resetAll()
  extendedMode=true
  focused=true
  seriesKey=key

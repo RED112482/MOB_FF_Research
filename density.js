@@ -159,11 +159,14 @@ const density=(()=>{
  map.on('click',e=>{
   const r=nearest(e),k=cellKey(e.latlng.lat,e.latlng.lng)
   if(!r&&!cells[k])return
-  if(map.getZoom()<9)map.setView(r?[r.y,r.x]:e.latlng,9,{animate:false})
-  cell=$('showGrid').checked&&cells[k]?k:r?cellKey(r.y,r.x):k
-  focused=false
-  draw()
-  if(r&&list.includes(r))show(r)
+  if(r){
+   if(cell&&!list.includes(r)){cell=null;draw()}
+   const rows=list.slice().reverse()
+   const nearby=rows.filter(v=>v.x===r.x&&v.y===r.y)
+   reviewExplorer(r,nearby.concat(rows.filter(v=>!nearby.includes(v))))
+   return
+  }
+  cell=k;focused=false;draw()
  })
  $('homeMap').onclick=()=>{home();refresh()}
  for(const id of ['showGrid','showHeat','showLines','showPoints'])$(id).onchange=()=>{legend.hidden=!$('showGrid').checked;$('heatKey').hidden=!$('showHeat').checked&&!$('showLines').checked;refresh()}

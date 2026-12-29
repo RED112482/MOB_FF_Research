@@ -150,9 +150,14 @@ el('retryArchive').onclick=()=>requestArchive([seriesKey])
 function archiveSelection(){
  const remote=timeline?.regional&&archiveFields[seriesKey]
  el('retryArchive').hidden=!remote
+ el('retryArchive').textContent='Load remaining grids'
  if(activeDownload?.keys.length===1&&!activeDownload.keys.includes(seriesKey)){
   stopArchive()
   el('downloadStatus').textContent='Previous field paused. Use Retry missing to finish it.'
  }
- if(remote&&!activeDownload&&!Object.keys(timeline.layers[seriesKey].frames).length)requestArchive([seriesKey])
+ if(remote&&!activeDownload){
+  const layer=timeline.layers[seriesKey]
+  if(!Object.keys(layer.frames).length)requestArchive([seriesKey])
+  else if(layer.refs.some(t=>!layer.frames[t]))el('downloadStatus').textContent='Partial history loaded. Load remaining grids for the full window.'
+ }
 }

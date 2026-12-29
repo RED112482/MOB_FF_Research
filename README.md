@@ -2,13 +2,33 @@
 
 Retrospective research for the Mobile/Pensacola forecast area. [Open the explorer](https://red112482.github.io/MOB_FF_Research/) or extract the full repository and open index.html in a modern browser with DecompressionStream. Keep all sibling files and directories together. The optional Streets layer needs internet access. GitHub Pages uses the repository root on main.
 
+## Click a report to review its radar history
+
+Click a report point on the Explorer or study-area map, or select a report in the list. The selected location is highlighted. The popup lists all twelve products together. The report menu and Previous/Next stay within the active selection, with reports at identical coordinates grouped together. Close the dialog to return to the map. Pre-archive reports still open with their text and label.
+
+The default **60 min** window includes the hour leading up to the recorded LSR time, including the endpoint. Use **30 min** for a shorter interval or **LSR time** for the original single scheduled sample. Select a product row to see the first sampled maximum or a trend bar to inspect a specific grid. The slider follows the selected product. **At LSR** is the latest scheduled grid at or before the reference time, even if a shorter lookback excludes that grid. Blank values represent missing samples. The CSV in the popup exports every scheduled time for the selected window and radius. Extended replay opens the longer Explorer timeline.
+
+Cases by impact, study-area distributions, severity comparisons and their exports use the selected window. The primary statistic is the largest grid-cell value inside the selected circle across sampled times. The P90 option takes the highest spatial 90th percentile across the same times, independently. Times can differ between products and between the two statistics. Tied peaks use the earliest valid sample. Flat series have no distinct peak. A missing grid is skipped, not replaced by zero. The summaries use reports with at least one valid sample for that product. Review usable versus expected counts for gaps.
+
+This is a sampled maximum. Sampling follows the existing 10-minute UTC replay clock plus the latest product grid at the LSR, deduplicated by native time. Products updated every two minutes can peak between samples. The 3 h and 6 h radar QPE products use hourly timestamps and may contribute only one observation. Their accumulation periods can extend before the analysis window. No grid valid after the LSR is used. Grid valid time is not the time it reached the forecast office.
+
+A one-hour lookback is a research choice, not an estimated reporting delay. Compare the peak with the LSR-time value, verify onset independently where possible and consider longer delays in the extended replay. Retrospective maxima involve multiple opportunities to find extreme values. This selection does not prove causation or establish warning lead time. The separate CREST study and rise analysis keep their original windows.
+
+To rebuild the first-hour data, keep the existing crest-frames directory and case-data.js. Run the following from the repository root. Allow disk space for regional NOAA caches. Repeat the first command for transient failures.
+
+```sh
+/usr/bin/python3 hour_build.py --download --workers 4
+/usr/bin/python3 hour_pack.py
+/usr/bin/python3 verify_hour.py
+```
+
 ## Draw a study area
 
 In **Cases by impact**, expand **Draw a study area**. Use the city menu, drag and zoom to orient the map. Click **Draw polygon**, click three or more corners and choose **Finish area** or click the first point. Undo fixes a vertex. The **Pensacola example** uses a demonstration rectangle, not a municipal boundary. Saving an area stores its outline in this browser. Export GeoJSON to preserve the geometry separately.
 
 Finishing or opening an area searches all records, keeping the radius but resetting the year, county, label and coverage filters. Apply those filters afterward. **All records in area** removes those filters without changing the boundary. **Clear area** removes just the boundary. The area summary, case list, comparisons and exports follow the same selection. **Summary CSV** includes product-specific usable counts, distinct dates and quartiles. **Cases CSV** includes each selected report and field.
 
-Point-in-polygon includes boundary points and uses the displayed Web Mercator segments. The full report circle is sampled even when it crosses the outline. The area panel summarizes report-time circle maxima or P90 values across available reports. Repeated reports contribute separately. Counts can reflect reporting practices and storm clustering. Recorded points have limited precision, and polygons are not drainage basins.
+Point-in-polygon includes boundary points and uses the displayed Web Mercator segments. The full report circle is sampled even when it crosses the outline. The area panel summarizes selected-window circle maxima or peak spatial P90 values across available reports. Repeated reports contribute separately. Counts can reflect reporting practices and storm clustering. Recorded points have limited precision, and polygons are not drainage basins.
 
 The Explorer density map opens with extra regional context. Drag and wheel zoom are enabled on both the density and replay maps. The replay **Recenter** button resets its view. Zooming out shows boundary context outside the archived cutout without extrapolating MRMS data.
 
@@ -16,7 +36,7 @@ The Explorer density map opens with extra regional context. Drag and wheel zoom 
 
 Open **Cases by impact**, choose a year and county, then use **Previous** and **Next**. Choose 1, 3 or 5 km to update the case and group summaries together. Use **View case metrics** from the Explorer, or **View case** from Impact review. **Review label** opens the same report for manual correction. Saved changes affect live comparisons. These labels describe documented impacts, not official hazard categories.
 
-**At report time** shows the maximum and spatial 90th percentile of valid cells in the selected circle for each of the twelve native products. The selected timestamp is the latest scheduled grid at or before the LSR, with age in minutes. This alignment does not account for ingestion delays. No substitution is made for missing grids. Grid center distance uses the regional approximation in extract.py. CREST values use cfs/smi. For complete CREST windows an additional line reports the strongest circle maximum strictly before the LSR, using the existing fixed-cell support from the CREST study. Each product button opens the corresponding replay at the LSR and selected radius. Additional replay dates and products may require a large NOAA download, while the case table itself is bundled.
+The case table opens the radar popup at the selected product. Lookback windows use archived samples stored alongside the application. Online access is required only for additional unbundled fields and times in the extended replay and optional street tiles. CREST unit streamflow uses cfs/smi.
 
 **Compare MRMS values by impact** computes medians, interquartile ranges and maxima across reports for the selected spatial statistic. Use **All products by severity** for a matrix of medians with sample sizes. The filters apply to all results and exports. Choose **Reviewed** to exclude automatic and provisional labels. The county is from the original LSR. The urban area is from the existing 2020 Census point classification for complete CREST study cases only. Neither delineates a drainage basin. Unclassified locations remain separate. Repeated reports, unequal storm samples, window age, incomplete coverage and reporting delay limit comparisons. There are no non-event controls or estimated warning thresholds.
 

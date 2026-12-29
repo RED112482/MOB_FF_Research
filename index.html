@@ -151,6 +151,7 @@ b,a,small{color:var(--teal)}small{font-size:12px}p{color:#d5e0ed}h3{font-size:17
 <label>County <select id="caseCounty"><option value="">All counties</option></select></label>
 <label>Impact <select id="caseLevel"><option value="">All levels</option></select></label>
 <label>Labels <select id="caseSource"><option value="">All sources</option><option>Reviewed</option><option>Auto-filled</option><option>Provisional</option></select></label>
+<label>Window <select id="caseWindow"><option value="60">Prior 60 min + LSR</option><option value="30">Prior 30 min + LSR</option><option value="0">LSR time only</option></select></label>
 <label>Radius <select id="caseKm"><option value="1">1 km</option><option value="3" selected>3 km</option><option value="5">5 km</option></select></label>
 <label><input type="checkbox" id="caseAvailable">With MRMS only</label>
 <button id="caseReset">Reset</button>
@@ -178,7 +179,7 @@ b,a,small{color:var(--teal)}small{font-size:12px}p{color:#d5e0ed}h3{font-size:17
 <div id="areaTotal"></div><div id="areaLevels" class="flex"></div>
 <div class="flex"><label>Per report <select id="areaStat"><option>Circle max</option><option>Circle P90</option></select></label><button id="areaAll">All records in area</button><button id="areaCSV">Cases CSV</button><button id="areaSummaryCSV">Summary CSV</button></div>
 <div id="areaTable" class="scroll"></div>
-<small>Each row summarizes valid report-time measurements. The polygon selects report locations. The full sampling circle may extend beyond it. Repeated reports can give one storm more weight. These summaries describe reported floods and cannot establish a warning threshold.</small>
+<small>Each row summarizes the selected window. Samples follow the 10-minute replay plus the latest scheduled grid through the LSR. Hourly products may have only one grid. Missing samples are skipped. The polygon selects report locations. The full sampling circle may extend beyond it. Repeated reports can give one storm more weight. These summaries describe reported floods and cannot establish a warning threshold.</small>
 </div>
 </div>
 </details>
@@ -191,13 +192,13 @@ b,a,small{color:var(--teal)}small{font-size:12px}p{color:#d5e0ed}h3{font-size:17
 <article id="caseDetail">
 <div id="caseIdentity"></div>
 <blockquote id="caseWords"></blockquote>
-<div class="flex"><button id="caseClassify">Review label</button><button class="primary" id="caseReplay">Open replay</button><button id="caseDownload">Case CSV</button></div>
+<div class="flex"><button id="caseClassify">Review label</button><button class="primary" id="caseReplay">Radar case review</button><button id="caseDownload">Case CSV</button></div>
 <div id="caseValues">
 <h3 id="caseCaption"></h3>
-<small>Select a product to open its replay. Each row uses the latest scheduled grid at or before the LSR.</small>
+<small>Select a product for its peak grid and the complete case table. Grid counts show usable / scheduled samples.</small>
 <div class="scroll" id="caseProducts"></div>
 <small id="casePrior"></small>
-<small>Max and P90 describe grid cells inside the circle. Different products may peak at different cells. Age is minutes before the recorded report. Cells shows valid / total.</small>
+<small>Max and P90 each use their own highest sampled value in the window. Times are for Max. Products can peak at different cells and times.</small>
 </div>
 <p id="caseUnavailable">This report predates the connected MRMS archive. Its remark and classification remain available.</p>
 </article>
@@ -394,12 +395,12 @@ b,a,small{color:var(--teal)}small{font-size:12px}p{color:#d5e0ed}h3{font-size:17
 <p id="jointCount"></p><button id="firstJoint"></button>
 </details></div>
 <div id="overview">
-<div class="flex"><h3>LSR density</h3><button id="homeMap">Fit region</button><button id="openLayer" class="primary" onclick="spatialView(chosen,true)" hidden>Open replay</button></div>
+<div class="flex"><h3>LSR density</h3><button id="homeMap">Fit region</button><button id="openLayer" class="primary" onclick="reviewExplorer(chosen,list.slice().reverse())" hidden>Case review</button></div>
 <div id="availability"></div>
 <div class="flex mapOptions">
 <label><input type="checkbox" id="showHeat" checked>Heat</label>
 <label><input type="checkbox" id="showLines" checked>Contours</label>
-<label><input type="checkbox" id="showPoints">LSR points</label>
+<label><input type="checkbox" id="showPoints" checked>LSR points</label>
 <label><input type="checkbox" id="showGrid">Grid</label>
 <label><input type="checkbox" id="highways" checked>Highways</label>
 <label><input type="checkbox" id="roads">Streets online</label>
@@ -460,11 +461,11 @@ stat.textContent=(replay?'MRMS replay　':'')+a.length+' reports　/　'+days(a)
 let B=density.update(a)
 if(!B[cell])cell=null
 legend.innerHTML=colors.map((c,i)=>'<span style="background:'+c+';padding:3px 8px">'+['1','2–3','4–7','8–15','16+'][i]+'</span>').join(' ')+' '+measure.value.toLowerCase()
-list=B[cell]||a;updateDirectory();hover.textContent=cell?'Selected cell • '+days(list)+' dates':'Select a hotspot or point to see its reports. Green edges indicate replay data, gold indicates gaps.'
+list=B[cell]||a;updateDirectory();hover.textContent=cell?'Selected cell • '+days(list)+' dates':'Click an LSR to review all products. Click a grid cell to filter. Green edges indicate replay data, gold indicates gaps.'
 count.textContent=list.length+(cell?' reports in cell':' matching reports')
 rows.replaceChildren();list.slice().reverse().forEach(r=>{let b=document.createElement('button');b.className=canReplay(r)?r.coverage.startsWith('partial')?'partial':'ready':''
-b.textContent=r.time+'  ·  '+r.place+(canReplay(r)?(r.series[3]?' · Preloaded':r.coverage.startsWith('partial')?' · Partial CREST':' · CREST + on demand'):'')
-b.title=replayRange(r);b.onclick=()=>{focused=true;show(r)};b.id='r'+r.id;rows.append(b)})
+b.textContent=r.time+'  ·  '+r.place+(canReplay(r)?(r.series[3]?' · MRMS':r.coverage.startsWith('partial')?' · MRMS gaps':' · MRMS'):'')
+b.title=replayRange(r);b.onclick=()=>reviewExplorer(r,list.slice().reverse());b.id='r'+r.id;rows.append(b)})
 show(cell&&list.find(canReplay)||list.at(-1))}
 const fields={usf:'CREST unit flow',soil:'CREST max saturation',rate:'Precipitation rate',
  qpe1:'1 h radar QPE',qpe3:'3 h radar QPE',qpe6:'6 h radar QPE',
@@ -475,10 +476,11 @@ function renderSnapshot(r){
  panel.replaceChildren()
  if(!r||timeline?.regional||(!r.snapshot&&!timeline))return
  const title=document.createElement('h3')
- title.textContent='MRMS at report time · '+r.place
+ const useWindow=!timeline&&explorerMinutes>0&&!!window.hourData?.[r.id]
+ title.textContent=(useWindow?'Prior '+explorerMinutes+' min through LSR · ':'LSR-time snapshot · ')+r.place
  panel.append(title)
  const caption=document.createElement('p')
- caption.textContent=r.time+' UTC · '+rad+' km radius · Latest scheduled grid at or before the report. Age is relative to the report, not delivery latency.'
+ caption.textContent=r.time+' UTC · '+rad+' km radius · '+(useWindow?'Select a row for the radar review. Peak times show the first maximum.':'Latest scheduled grid at or before the report.')
  panel.append(caption)
  for(const k of [1,3,5]){
   const btn=document.createElement('button')
@@ -488,15 +490,19 @@ function renderSnapshot(r){
   panel.append(btn)
  }
  const exportBtn=document.createElement('button')
- exportBtn.textContent='Export LSR snapshots ('+list.filter(x=>x.snapshot).length+' reports)'
+ exportBtn.textContent='Export filtered metrics ('+list.filter(x=>x.snapshot).length+' reports)'
  exportBtn.onclick=saveSnapshots
  if(r.snapshot)panel.append(exportBtn)
  const table=document.createElement('table')
- for(const row of [['Product','Max','P90','UTC','Age','Cells'],...Object.entries(fields).map(([k,label])=>{
+ for(const row of [useWindow?['Product','Peak','At LSR','UTC','Before','Grids']:['Product','Max','P90','UTC','Age','Cells'],...Object.entries(fields).map(([k,label])=>{
   const s=r.snapshot?.[k]
   if(!s)return [label,'—','—','—','—','—']
   const [max,p90,n,total]=s.values[rad]
   const format=v=>v==null?'—':v.toFixed(2)+' '+s.unit
+  if(useWindow){
+   const a=reviewHour.summary(r,k,rad,explorerMinutes),flat=a.ties>1&&a.ties===a.n
+   return [label,format(a.values[0]),format(max),flat?'Flat':a.max?reviewHour.iso(r,a.max[0]).slice(11):'—',flat||!a.max?'—':a.max[0]+'m',a.n+'/'+a.rows.length]
+  }
   return [label,format(max),format(p90),s.utc.slice(11),s.age+'m',n+'/'+total]
  })]){
   const tr=table.insertRow()
@@ -506,6 +512,7 @@ function renderSnapshot(r){
    tr.tabIndex=0
    tr.title='View '+row[0]+' grid'
    tr.onclick=()=>{
+    if(!focused){reviewExplorer(r,list.slice().reverse(),key);return}
     seriesKey=key
     if(!focused)spatialView(r,true)
     else if(timeline){setField(key)}
@@ -517,15 +524,20 @@ function renderSnapshot(r){
  }
  panel.append(table)
  const note=document.createElement('small')
- note.textContent='Cells = valid / total. P90 is the spatial 90th percentile. 100% QPE/FFG means rainfall equals guidance. ARI is the rainfall recurrence interval in years. Each product can peak at a different grid cell.'
+ note.textContent=useWindow?'Grids = usable / scheduled. Each product can peak at a different time and location.':'Cells = valid / total. P90 is the spatial 90th percentile. 100% QPE/FFG means rainfall equals guidance. ARI is the rainfall recurrence interval in years. Each product can peak at a different grid cell.'
  panel.append(note)
 }
 function saveSnapshots(){
- const a=[['id','reportUTC','place','field','gridUTC','ageMinutes','radiusKm','unit','max','p90','validCells','totalCells']]
+ const a=[['id','reportUTC','place','field','gridUTC','ageMinutes','radiusKm','unit','max','p90','validCells','totalCells','lookbackMin','peakMax','peakMaxUTC','peakP90','peakP90UTC','usable','expected']]
  for(const r of list)for(const [key,s] of Object.entries(r.snapshot||{})){
-  a.push([r.id,r.time,r.place,key,s.utc,s.age,rad,s.unit,...s.values[rad].map(x=>x??'')])
+  const m=reviewHour.summary(r,key,rad,explorerMinutes)
+  a.push([r.id,r.time,r.place,key,s.utc,s.age,rad,s.unit,...s.values[rad].map(x=>x??''),explorerMinutes,m.values[0]??'',m.max?reviewHour.iso(r,m.max[0]):'',m.values[1]??'',m.p90?reviewHour.iso(r,m.p90[0]):'',m.n,m.rows.length])
  }
  downloadRows(a,'MOB-MRMS-snapshots.csv')
+}
+let explorerMinutes=60
+function reviewExplorer(r,rows,key='usf'){
+ reviewHour.open(r,rows,{key,km:rad,mins:explorerMinutes,update:(km,m)=>{rad=km;explorerMinutes=m;renderSnapshot(chosen)},mark:item=>{focused=false;show(item)},explorer:true})
 }
 function show(r){chosen=r;density.mark(r);chart.innerHTML='';spatialView(r,focused);if(!timeline)renderSnapshot(r);detail.replaceChildren();document.querySelector('#rows .active')?.classList.remove('active');if(!r){detail.textContent='No matches. Reset filters to start over.';return}
 document.getElementById('r'+r.id).classList.add('active')
@@ -546,8 +558,8 @@ if(!focused){
 if(!focused&&canReplay(r)){
  const view=document.createElement('button')
  view.className='primary'
- view.textContent='Open synchronized replay'
- view.onclick=()=>spatialView(r,true)
+ view.textContent='Radar case review'
+ view.onclick=()=>reviewExplorer(r,list.slice().reverse())
  chart.append(view)
 }
 }
@@ -787,6 +799,10 @@ function useHistory(data){
  if(data.regional&&jumpRise?.id===chosen.id){
   const target=data.times.findIndex(t=>toMin(t,data.times[data.report])===jumpRise.end)
   if(target>=0)frame=target
+  else{
+   const held=data.layers[seriesKey].refs.findIndex(t=>toMin(t,data.times[data.report])===jumpRise.end)
+   if(held>=0)frame=held
+  }
   jumpRise=null
  }
  el('timeControls').hidden=false
@@ -1063,6 +1079,73 @@ el('startTime').onclick=()=>go(0)
 <script>for(const r of D)if(window.caseMetrics?.[r.id])r.snapshot=window.caseMetrics[r.id]</script>
 <script src="research.js"></script>
 <script src="area.js"></script>
+<style>
+#radarReview{color:#e9f3ff;background:#0b1524;border:1px solid #395069;border-radius:16px;padding:18px;width:min(1190px,96vw);max-width:none;max-height:94dvh;overflow:auto;margin:auto;box-shadow:0 12px 50px #0009;font-size:13px}
+#radarReview::backdrop{background:#020a13ab}
+#radarReview h2{font-size:19px;margin:0 0 4px}
+#radarReview small,#quickHint{display:block;color:#afc7de;line-height:1.5}
+#radarReview .flex{margin:3px 0}
+#quickClose{margin-left:auto}
+#quickReports{max-width:min(490px,85vw)}
+#quickNotes{padding:8px 12px;border-left:3px solid #62e0cc;background:#132236;max-height:95px;overflow:auto;margin:10px 0}
+#quickGrid{display:grid;grid-template-columns:minmax(290px,39%) minmax(0,1fr);gap:18px;margin:12px 0}
+#quickGrid[hidden],#radarReview [hidden]{display:none!important}
+#quickGrid article{min-width:0}
+#quickMap{display:block;width:100%;aspect-ratio:4/3;border:1px solid #283d54;border-radius:8px;background:#08101c}
+#quickScrub{width:100%;accent-color:#60e2cd;margin:7px 0;padding:0}
+#quickLegend{height:8px;border-radius:4px;margin-top:8px}
+#quickTicks{display:flex;justify-content:space-between;color:#bcd0e4;font-size:11px}
+#quickTitle,#quickField,#quickTop{color:#8bf3dd;font-weight:600}
+#quickField{font-size:15px}
+#quickTable{border-collapse:collapse;width:100%;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap;font-size:12px}
+#quickTable td,#quickTable th{padding:7px 5px;border-bottom:1px solid #25354b}
+#quickTable th{color:#b2c7dc;font-weight:500}
+#quickTable td:first-child,#quickTable th:first-child{text-align:left}
+#quickTable tr[tabindex]{cursor:pointer}
+#quickTable tr[tabindex]:hover,#quickTable tr.active{background:#173d49}
+#quickTable td:nth-child(3){color:#89efdd;font-weight:600}
+#quickTable .gap{color:#ffbd69}
+#quickProbe{min-height:20px}
+#quickTable .tiny{display:flex;gap:2px;align-items:end;height:20px;min-width:58px}
+#quickTable .tiny i{flex:1;min-width:3px;border:1px solid #a7bcda6b}
+#quickTable .tiny i.here{outline:1px solid #81f7de}
+#quickButtons{justify-content:space-between}
+@media(max-width:940px){#quickGrid{grid-template-columns:1fr}#quickGrid article:first-child{max-width:500px;margin:auto;width:100%}#radarReview{padding:10px}}
+</style>
+<dialog id="radarReview" aria-labelledby="quickTitle">
+<div class="flex">
+<button id="quickPrev">← Prev</button><select id="quickReports" aria-label="Reports in selection"></select><button id="quickNext">Next →</button>
+<button id="quickClose" autofocus>Close ×</button>
+</div>
+<h2 id="quickTitle"></h2><small id="quickMeta"></small>
+<div id="quickNotes"></div>
+<div id="quickGrid">
+<article>
+<div id="quickField"></div>
+<small id="quickClock"></small>
+<canvas width="768" height="576" id="quickMap" aria-label="Native MRMS field centered on the selected LSR"></canvas>
+<div id="quickLegend"></div><div id="quickTicks"></div>
+<input id="quickScrub" type="range" min="0" aria-label="Selected product grid time">
+<div class="flex"><button id="quickPeak">Peak</button><button id="quickLatest">Latest grid</button><span id="quickTop"></span></div>
+<small id="quickProbe"></small>
+<small>White ring = radius · Dot = report · Aqua box = circle max</small>
+</article>
+<article>
+<div class="flex" id="quickButtons">
+<label>Lookback <select id="quickWindow"><option value="60">60 min</option><option value="30">30 min</option><option value="0">LSR time</option></select></label>
+<label>Radius <select id="quickRadius"><option value="1">1 km</option><option value="3">3 km</option><option value="5">5 km</option></select></label>
+<button id="quickExport">CSV</button>
+</div>
+<div class="scroll"><table id="quickTable"><thead><tr><th>Product</th><th>Trend</th><th>Peak</th><th>At LSR</th><th>Peak UTC</th><th>Before</th><th>Grids</th></tr></thead><tbody></tbody></table></div>
+<small id="quickHint"></small>
+</article>
+</div>
+<p id="quickMissing">The recorded report predates the connected archive. MRMS values are unavailable for this case.</p>
+<div class="flex"><button id="quickFull" class="primary">Extended replay</button><button id="quickReview">Review label</button><small>Recorded LSR time may differ from flood onset. Peak timing alone cannot establish cause.</small></div>
+</dialog>
+
+<script src="hour-data.js"></script>
+<script src="quick.js"></script>
 <script src="cases.js"></script>
 <script src="crest/study.js"></script>
 <script src="crest-ui.js"></script>
