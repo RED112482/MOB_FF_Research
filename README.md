@@ -2,6 +2,18 @@
 
 Retrospective research for the Mobile/Pensacola forecast area. [Open the explorer](https://red112482.github.io/MOB_FF_Research/) or extract the full repository and open index.html in a modern browser with DecompressionStream. Keep all sibling files and directories together. The optional Streets layer needs internet access. GitHub Pages uses the repository root on main.
 
+## Warning / Advisory metrics
+
+Select a product row to compare historical coverage with the first sampled CREST Δ10 and Computed P hits. Default settings use any FFW, a 3 km radius, three hours and exploratory thresholds of 50 cfs/smi per 10 minutes and 1,000 P. Each LSR counts once per applicable row. The same warning and storm can contribute many reports. Counts are impact weighted and cannot estimate independent warning-level skill.
+
+The archived [IEM polygon interval service](https://mesonet.agron.iastate.edu/api/1/openapi.json) supplies MOB FA.Y and FF.W geometry revisions. The build requests updates with only_new=false and uses UTC polygon validity intervals, capped at event expiration. Point-on-edge matches count. The case map links to archived NWS text for each matching revision. FF.W tags use the matching VTEC segment in NEW and follow-up texts. CONSIDERABLE is distinct from CATASTROPHIC or an explicit flash flood emergency. Untagged warnings, including legacy products, are grouped with Base. An untagged EXP carries the previous tier. The classification describes the product, not the observed severity.
+
+Coverage is evaluated at LSR valid time, including starts and excluding ends. The earliest start of continuous point coverage within an active event determines the lead. Tier changes reset the exact tier clock. For example, a Base warning at 13Z and Considerable update at 14Z covering a 14:20Z report yield 80 minutes for Any FFW and 20 minutes for Considerable. Ended coverage is history only. An advisory preceding a warning is a spatial and temporal association, not proof of a formal upgrade. The list search and secondary filters narrow the export without changing the top-level summary.
+
+Signal difference in minutes equals coverage start minus first sampled threshold hit. Positive values mean earlier. A first-grid hit is left-censored. Partial windows, first-grid hits, absent MRMS, no hits and unmatched reports do not supply timed pairs. The two signals can have different denominators. Delayed reports, unavailable delivery times, uncertain coordinates and legacy tagging limit interpretation. Neither earlier grid times nor retrospective report counts establish attainable warning lead time, detection skill or false alarms.
+
+Rebuild with Python 3, Shapely and curl using `python warning_build.py`, then run `node check-warnings.cjs`. Source responses are cached in cache/alerts. Clear that directory for a fresh retrieval. The archive years cover the 2016–2026 catalog. Review the date bounds before adding years.
+
 ## Impact map
 
 Select an exact impact level and one product. The map starts at L3 and CREST unit flow with a 3 km radius and a three-hour lookback. UTC year and month filters use the recorded LSR time. The map uses saved edits, then auto-filled labels, then provisional labels. Reviewed only excludes auto-filled and provisional rows.

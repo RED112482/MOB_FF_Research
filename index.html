@@ -104,9 +104,81 @@ b,a,small{color:var(--teal)}small{font-size:12px}p{color:#d5e0ed}h3{font-size:17
 #heatPeak{color:#9db4c6}
 </style>
 <header><small>WFO MOBILE / PENSACOLA</small><h1>MRMS Flood Impact Explorer</h1><span>2016–2026　 •　 Retrospective research only</span></header>
-<nav id="tabs" class="flex"><button class="active">Explorer</button><button>Report Classifier Training</button><button>Cases by impact</button><button>Impact map</button><button>Peak timing</button><button>CREST study</button></nav>
+<nav id="tabs" class="flex"><button class="active">Explorer</button><button>Report Classifier Training</button><button>Cases by impact</button><button>Impact map</button><button>Peak timing</button><button>CREST study</button><button>Warning / Advisory metrics</button></nav>
 <div id="research" hidden>
 <section id="impactMapLab" hidden></section>
+<section id="warningLab" hidden>
+<style>
+#warningLab{font-size:14px;color:#d7e5f4}
+#warningLab h2,#warningLab h3{margin:4px 0 8px}
+#warningLab article{background:#0b1827;padding:15px;margin:12px 0;border-radius:12px;border:1px solid #294258;min-width:0}
+#warningLab label,#warningLab small{font-size:12px;color:#b7cde0}
+#warningLab .flex{gap:10px}
+#warningLab input[type=number]{width:80px}
+#warningLab [hidden]{display:none!important}
+#warningLab .wPair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+#warningLab .wBar{height:13px;display:flex;border-radius:6px;overflow:hidden;background:#223446;margin:8px 0}
+#warningLab .wBar span{display:block}
+#warningLab button[aria-pressed=true],#warningLab tr.wPicked{background:#1c4451;color:#98f7e4}
+#warningLab .wScroll{overflow:auto;max-height:425px}
+#warningLab th{background:#12253a;position:sticky;top:0;z-index:1}
+#warningLab td,#warningLab th{white-space:nowrap;font-variant-numeric:tabular-nums}
+#warningLab td button{font-size:12px;padding:4px 7px}
+#warningLab a,#warningLab summary{color:#8de3de}
+#warningLab summary{cursor:pointer}
+#warningLab strong{color:#83ebd5}
+#warningLab #wMap{height:295px;background:#091728;border-radius:8px}
+#wMap svg{width:revert;height:revert;max-width:none}
+#wList tbody tr,#wHistory tbody tr{cursor:pointer}
+#wList tbody tr:hover,#wHistory tbody tr:hover{background:#183448}
+@media(max-width:1050px){#warningLab .wPair{grid-template-columns:1fr;gap:0}}
+</style>
+<h2>Warning / Advisory metrics</h2>
+<p>When did MOB first cover each report location? Compare the recorded LSR valid time with the polygons in effect and the first sampled MRMS signals.</p>
+<div class="flex" id="wFilters">
+<select id="wYear" aria-label="Year"><option value="">All years</option></select>
+<select id="wCounty" aria-label="County"><option value="">All counties</option></select>
+<select id="wType" aria-label="Report type"><option value="">All flood reports</option><option value="FLASH FLOOD">Flash flood</option><option value="FLOOD">Flood</option></select>
+<select id="wImpact" aria-label="Impact level"><option value="">All impacts</option></select>
+<button id="wReset">Reset</button><button id="wSave">Export reports CSV</button>
+</div>
+<article>
+<h3 id="wTotals"></h3>
+<div id="wStack" class="wBar"></div>
+<small id="wLegend"></small>
+<div class="scroll" id="wCoverage"></div>
+<p id="wPath"></p><small>Each row counts individual LSRs, including multiple impacts under one warning. Rows overlap. The strip shows only the highest active tier. Select a row to compare MRMS with that product and filter the case list.</small>
+</article>
+<article>
+<h3 id="wQuestion"></h3>
+<div class="flex" id="wSettings">
+<label>Lookback <select id="wHours"><option>1</option><option>2</option><option selected>3</option></select> h</label>
+<label>Radius <select id="wRadius"><option>1</option><option selected>3</option><option>5</option></select> km</label>
+<label>Δ10 ≥ <input type="number" id="wRise" min="1" value="50"> cfs/smi per 10 min</label>
+<label>Computed P ≥ <input type="number" id="wP" min="1" max="5000" value="1000"></label>
+</div>
+<div class="wPair" id="wSignals"></div>
+<small id="wCaution"></small>
+</article>
+<div class="flex"><h3 id="wListTitle"></h3><input type="search" id="wFind" placeholder="Place, ID or remark" aria-label="Search selected reports">
+<select id="wShow" aria-label="Filter signal comparison"><option value="">All selected cases</option><option value="upgrade">FFW tier upgraded by LSR</option><option value="rise">Δ10 earlier</option><option value="p">P earlier</option><option value="later">Coverage after LSR only or after gap</option><option value="expired">Prior coverage ended</option><option value="none">No nearby match</option></select>
+</div>
+<div id="wList" class="wScroll"></div>
+<small>↑ indicates a tier upgrade. Lead is minutes from the selected coverage start to LSR valid time. Positive Δ10 and P differences indicate an earlier sampled signal. Select a report for its history. Search and signal filters affect only the case list and CSV.</small>
+<div class="wPair">
+<article><h3 id="wPlace"></h3><p id="wNote"></p><div id="wMap"></div><p id="wMapNote"></p></article>
+<article><h3>Coverage history · UTC</h3><div class="scroll" id="wHistory"></div>
+<small>Click a revision to see its polygon. Open the linked text to review the original issuance or statement.</small>
+<h3>MRMS timing</h3><div id="wTrace"></div><div id="wTiming"></div></article>
+</div>
+<details><summary>Matching rules, sources and limitations</summary>
+<p>KMOB FA.Y and FF.W only. Each report point must be inside or on the boundary of the archived polygon when the LSR was valid. Coverage includes the start minute and excludes the end. The end is the earlier of the revision end and event expiration. Nearby history shows intersecting events active within three hours either side of the reference and advisory coverage up to three hours before the active FFW. Expired and later coverage receive no credit. River warnings and FA.W are outside this comparison.</p>
+<p>Any FFW starts at the beginning of uninterrupted warning coverage for that event. Tier-specific lead starts when the active tier began covering the point. A continuation keeps the clock running. A break or change in tier restarts its clock. The earliest qualifying active event is used for each row. An advisory followed by a warning can be separate VTEC events. The history does not assume they are formal upgrades.</p>
+<p>Considerable and catastrophic tags and explicit flash flood emergency text determine higher tiers. Base includes legacy untagged warnings. A routine expiration notice without a tag retains the prior tier. Tag practices vary across years. Point rounding, archive gaps and delayed LSRs can affect results.</p>
+<p>MRMS uses the first sampled circle maximum meeting each threshold through the report time. Each Δ10 and P uses a fixed grid cell for its 10-minute change. Products may peak at different locations. Missing windows and hits already present at the first grid are excluded from timed comparisons. No threshold hit is counted separately. This is a retrospective comparison with grid valid times. Verified onset, dissemination and data latency, forecaster decision time and non-event controls are needed to assess warning skill.</p>
+<a href="https://mesonet.agron.iastate.edu/request/gis/watchwarn.phtml" target="_blank" rel="noopener">IEM archive API</a> · <a href="https://www.weather.gov/impacts/understanding" target="_blank" rel="noopener">NWS impact tags</a>
+</details>
+</section>
 <section id="caseLab" hidden>
 <style>
 #caseLab{font-size:14px}
@@ -1144,7 +1216,7 @@ el('startTime').onclick=()=>go(0)
 <script src="archive.js"></script>
 <script src="case-data.js"></script>
 <script>for(const r of D)if(window.caseMetrics?.[r.id])r.snapshot=window.caseMetrics[r.id]</script>
-<script src="research.js"></script>
+<script src="research.js?v=alerts"></script>
 <script src="area.js"></script>
 <style>
 #radarReview{color:#e9f3ff;background:#0b1524;border:1px solid #395069;border-radius:16px;padding:18px;width:min(1320px,97vw);max-width:none;max-height:94dvh;overflow:auto;margin:auto;box-shadow:0 12px 50px #0009;font-size:13px}
@@ -1222,6 +1294,7 @@ el('startTime').onclick=()=>go(0)
 <script src="crest-ui.js?v=180"></script>
 <script src="rise-data.js?v=180"></script>
 <script src="rise-ui.js?v=180"></script>
+<script src="warning-data.js"></script><script src="warnings.js"></script>
 <script>
 if(!window.effectiveImpact){document.getElementById('tabs').hidden=true;impactFilter.hidden=true}
 draw()
