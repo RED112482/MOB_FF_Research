@@ -1,4 +1,4 @@
-"""Sample archived product grids on the replay clock within the inclusive prior hour."""
+"""Sample archived product grids on the replay clock within the inclusive prior three hours."""
 from case_metrics import FIELDS,stamp,reports,valid,cache,download,ThreadPoolExecutor,masks,summarize,Path,np,json,argparse
 from inventory import window
 from collections import defaultdict
@@ -6,7 +6,7 @@ import time
 
 def schedule(r,k):
     dt=stamp(r)
-    return sorted({valid(t,k) for t in window(r)+[dt] if 0<=(dt-valid(t,k)).total_seconds()<=3600})
+    return sorted({valid(t,k) for t in window(r)+[dt] if 0<=(dt-valid(t,k)).total_seconds()<=10800})
 
 def records():
     return [r for r in reports() if not r['coverage'].startswith('before archive')]

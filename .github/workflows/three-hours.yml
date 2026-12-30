@@ -1,0 +1,46 @@
+name: Three-hour MRMS backfill
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/three-hours.yml']
+permissions:
+  contents: read
+jobs:
+  extract:
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [0, 1, 2, 3, 4, 5, 6, 7]
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update -qq && sudo apt-get install -y python3-gdal
+      - run: /usr/bin/python3 extend_hours.py --parts 8 --part ${{ matrix.part }} --workers 4
+      - uses: actions/upload-artifact@v4
+        with:
+          name: extended-${{ matrix.part }}
+          path: extended/
+          retention-days: 2
+  verify:
+    needs: extract
+    permissions:
+      contents: write
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: extended-*
+          path: extended
+          merge-multiple: true
+      - run: sudo apt-get update -qq && sudo apt-get install -y python3-gdal
+      - run: |
+          /usr/bin/python3 extend_hours.py --merge
+          /usr/bin/python3 verify_hour.py
+          git config user.name github-actions
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add hour-data.js hour-frames
+          git diff --cached --quiet || (git commit -m "Backfill three hours of verified MRMS samples" && git push origin HEAD:main)

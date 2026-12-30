@@ -29,7 +29,7 @@ def verify():
         for k,rows in data[rid].items():
             assert [t-timedelta(minutes=a[0]) for a in rows]==schedule(r,k)
             for row in rows:
-                assert 0<=row[0]<=60
+                assert 0<=row[0]<=180
                 if len(row)==1:
                     counts['missing']+=1
                     continue
