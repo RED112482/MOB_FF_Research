@@ -104,7 +104,7 @@ b,a,small{color:var(--teal)}small{font-size:12px}p{color:#d5e0ed}h3{font-size:17
 #heatPeak{color:#9db4c6}
 </style>
 <header><small>WFO MOBILE / PENSACOLA</small><h1>MRMS Flood Impact Explorer</h1><span>2016–2026　 •　 Retrospective research only</span></header>
-<nav id="tabs" class="flex"><button class="active">Explorer</button><button>Report Classifier Training</button><button>Cases by impact</button><button>Impact map</button><button>Peak timing</button><button>CREST study</button><button>Rise analysis</button></nav>
+<nav id="tabs" class="flex"><button class="active">Explorer</button><button>Report Classifier Training</button><button>Cases by impact</button><button>Impact map</button><button>Peak timing</button><button>CREST study</button></nav>
 <div id="research" hidden>
 <section id="impactMapLab" hidden></section>
 <section id="caseLab" hidden>
@@ -287,36 +287,7 @@ b,a,small{color:var(--teal)}small{font-size:12px}p{color:#d5e0ed}h3{font-size:17
 <div class="grid"><div class="scroll" id="comparison"></div><div class="scroll"><h3 id="splitTitle"></h3><div id="split"></div></div></div>
 <h3>Report details</h3><div id="timingCases" class="scroll"></div>
 <p class="minor">Times use native grid validity. Negative offsets precede the report. Held hourly values count once. Earlier signals may reflect delayed reporting. Reports within a storm can be correlated or repeated. These counts cannot establish flood onset, causation or predictive skill.</p>
-</section><section id="riseLab" hidden>
-<style>
-#riseLab h2{margin:0 0 8px}#riseLab p{max-width:1100px;font-size:14px;color:#bed1e5}
-#riseLab table{width:100%;border-collapse:collapse;text-align:right;white-space:nowrap;font-size:13px;font-variant-numeric:tabular-nums}#riseLab th,#riseLab td{padding:8px;border-bottom:1px solid #2a4056}#riseLab tr:hover{background:#102c38}#riseLab td:first-child,#riseLab th:first-child{text-align:left;color:#76e7db}#riseLab td:nth-child(4){font-weight:600}
-#riseFilters label{font-size:13px}#riseCases{max-height:260px;overflow:auto}#riseCases button{display:block;width:100%;text-align:left;margin-bottom:4px;font-size:13px}
-</style>
-<h2>How quickly did CREST rise before the report?</h2>
-<p>Compare increases at the same pixel inside the report circle. A sustained rise is the smallest 10-minute increase in a run. We keep the strongest run entirely inside the selected period before the LSR. Zero means no positive run. Units are cfs/smi per 10 minutes.</p>
-<div class="flex" id="riseFilters">
-<label>Radius <select id="riseRadius"><option>1</option><option selected>3</option><option>5</option></select> km</label>
-<label>Look back <select id="riseHours"><option>1</option><option selected>3</option><option>6</option></select> h</label>
-<select id="riseArea" aria-label="Report area"><option value="">All areas</option></select>
-<select id="riseClass" aria-label="Provisional impact"><option value="">All impacts</option><option value="0">Unclear</option><option value="1">Inundation</option><option value="2">Road hazard</option><option value="3">Damage / building</option><option value="4">Life safety</option></select>
-<label><input type="checkbox" id="riseFlash"> Flash flood only</label>
-<label><input type="checkbox" id="riseTime"> Exclude uncertain timing flags</label>
-<label>Breakdown and replay <select id="runLength"><option value="1">One rise</option><option value="2">Two rises</option><option value="3">Three rises</option></select></label>
-</div>
-<div class="scroll" id="riseSummary"></div>
-<p>“Also ≥200” counts cases where every step rose by at least 50 and the same pixel ended at or above 200 cfs/smi at least once. These are illustrative benchmarks for comparison only. ¹ Median minutes from the strongest positive run’s end to the recorded LSR time. An LSR may be delayed.</p>
-<h3>Report locations and provisional impacts</h3>
-<div class="scroll" id="riseByArea"></div>
-<p>Locations use 2020 Census urban area boundaries. They do not classify the contributing basin. Report counts can be dominated by one storm. Blocks group successive reports separated by at most 24 hours. Impact labels are frozen for this analysis and may contain errors.</p>
-<div class="flex"><h3>Open a case at the strongest rise</h3><button id="riseExport">Export selection CSV</button></div>
-<div id="riseCases"></div>
-<h3>Does a rise add information about impact?</h3>
-<p>Fixed test across years, independent of the filters above. At the last grid at least 30 minutes before each LSR, compare the 3 km maximum USF with and without recent rises. Target is provisional impact 3–4 versus 1–2 among reports. Years are held out in turn. Intervals resample time blocks of held-out losses.</p>
-<div class="scroll" id="riseModel"></div>
-<p>Intervals spanning zero leave the direction uncertain. This experiment cannot establish detection skill, false alarms or warning lead time. <a href="crest/rises.csv" download>All rise measurements</a></p>
-</section>
-<section id="crestLab" hidden>
+</section><section id="crestLab" hidden>
 <style>
 #crestLab{margin:0 0 18px}#crestLab h2{margin:0 0 8px}
 #crestLab select{max-width:100%}#crestLab .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin:14px 0}
@@ -330,18 +301,78 @@ b,a,small{color:var(--teal)}small{font-size:12px}p{color:#d5e0ed}h3{font-size:17
 #casePosition{width:100%}#caseReport{background:#172638;padding:12px;border-radius:7px}
 @media print{body>*:not(#research),#research>*:not(#crestLab),#crestLab button,#crestLab details,#crestLab input,#crestLab .hidePrint{display:none!important}#crestLab{print-color-adjust:exact;-webkit-print-color-adjust:exact}#crestPlot{break-inside:avoid}}
 </style>
-<h2>CREST • Post-event analysis</h2>
-<p>Did the fastest rise occur before the highest unit streamflow? Compare Computed P and 10- and 30-minute changes with the CREST level at the same report location. Each change is calculated at a fixed grid cell before taking the maximum across the circle.</p>
-<div class="flex">
-<label>Radius <select id="cRadius"><option value="1">1 km</option><option value="3" selected>3 km</option><option value="5">5 km</option></select></label>
-<label>Signal <select id="cLag"><option value="10">Δ10 min</option><option value="30">Δ30 min</option><option value="P">Computed P</option></select></label>
+<style>
+#crestLab summary{color:#8ce5dc;cursor:pointer;font-weight:600}
+#crestLab>details{border-top:1px solid #294455;padding:13px 0}
+#riseFilters,.signalBoxes{display:flex;gap:12px;flex-wrap:wrap;margin:10px 0}
+#riseFilters{align-items:center}
+.signalBoxes>div,#signalPlot{background:#0a1726;border:1px solid #294157;border-radius:12px;padding:14px;min-width:0}
+.signalBoxes>div{flex:1 1 240px;border-top:3px solid var(--signal)}
+.signalBoxes input{max-width:92px;font-size:16px;font-weight:bold}
+.signalBoxes strong{font-size:23px;display:block;color:var(--signal);margin:8px 0}
+#crestLab .signalBoxes label{color:#e4eef9;font-size:14px}
+#signalPlot svg{min-width:550px;display:block}
+#signalCases{max-height:330px;overflow:auto}
+#signalCases thead{position:sticky;top:0;background:#112536}
+#signalCases button{color:#89e4dc}
+#crestLab .minor{color:#b3c6d9}
+</style>
+<h2>Which signal appeared first?</h2>
+<p>Compare the first 10-minute grid meeting each threshold through the LSR valid time. Earlier signals may offer time to investigate. Actual warning lead time and false alarms require separate verification.</p>
+<div class="flex" id="riseFilters">
+<label>Radius <select id="riseRadius"><option>1</option><option selected>3</option><option>5</option></select> km</label>
+<label>Look back <select id="riseHours"><option>1</option><option selected>3</option><option>6</option></select> h</label>
+<select id="riseArea" aria-label="Report area"><option value="">All areas</option></select>
+<select id="riseClass" aria-label="Provisional impact"><option value="">All provisional impacts</option><option value="0">Unclear</option><option value="1">Inundation</option><option value="2">Road hazard</option><option value="3">Damage / building</option><option value="4">Life safety</option></select>
+<label><input type="checkbox" id="riseFlash" checked> Flash flood only</label>
+<label><input type="checkbox" id="riseTime"> Exclude uncertain timing flags</label>
+</div>
+<div id="signalN"></div>
+<div class="signalBoxes" id="signalInputs">
+<div style="--signal:#75d7ff"><label>CREST Max Unit Streamflow<br>≥ <input type="number" id="baseCut" min="1" value="200"> cfs/smi</label><div id="baseStat"></div></div>
+<div style="--signal:#ffbf70"><label>CREST rate of change · Δ10<br>≥ <input type="number" id="riseCut" min="1" value="50"> cfs/smi per 10 min</label><div id="riseStat"></div></div>
+<div style="--signal:#ace779"><label>Computed P<br>≥ <input type="number" id="pCut" min="1" max="5000" value="1000"> index</label><div id="pStat"></div></div>
+</div>
+<div class="flex"><button id="resetCuts">Reset thresholds</button><span class="minor">Exploratory settings only. Lower thresholds can produce more hits and more false alarms.</span></div>
+<div id="signalPlot" class="scroll"></div>
+<div id="signalPairs" class="scroll"></div>
+<p class="minor">Timing comparisons require both signals and exclude pairs already at threshold on the first grid. Each signal uses its own maximum within the circle. Different cells can trigger at different times. Δ10 and P use the same pixel ten minutes apart.</p>
+<details><summary>Review individual crossings and export CSV</summary>
+<div class="flex"><button id="signalCSV">Export crossings</button>Choose a time to replay the grid. Values show minutes before the LSR. * means already at threshold on the first grid.</div>
+<div id="signalCases"></div></details>
+<details id="riseLab"><summary>Sustained rises · One, two or three consecutive increases</summary>
+<style>
+#riseLab h2{margin:0 0 8px}#riseLab p{max-width:1100px;font-size:14px;color:#bed1e5}
+#riseLab table{width:100%;border-collapse:collapse;text-align:right;white-space:nowrap;font-size:13px;font-variant-numeric:tabular-nums}#riseLab th,#riseLab td{padding:8px;border-bottom:1px solid #2a4056}#riseLab tr:hover{background:#102c38}#riseLab td:first-child,#riseLab th:first-child{text-align:left;color:#76e7db}#riseLab td:nth-child(4){font-weight:600}
+#riseFilters label{font-size:13px}#riseCases{max-height:260px;overflow:auto}#riseCases button{display:block;width:100%;text-align:left;margin-bottom:4px;font-size:13px}
+</style>
+<p>Uses the report filters above. This separate test keeps the original fixed 50 and 200 criteria.</p>
+<p>Compare increases at the same pixel inside the report circle. A sustained rise is the smallest 10-minute increase in a run. We keep the strongest run entirely inside the selected period before the LSR. Zero means no positive run. Units are cfs/smi per 10 minutes.</p>
+<div class="flex"><label>Breakdown and replay <select id="runLength"><option value="1">One rise</option><option value="2">Two rises</option><option value="3">Three rises</option></select></label>
+</div>
+<div class="scroll" id="riseSummary"></div>
+<p>“Also ≥200” counts cases where every step rose by at least 50 and the same pixel ended at or above 200 cfs/smi at least once. These are illustrative benchmarks for comparison only. ¹ Median minutes from the strongest positive run’s end to the recorded LSR time. An LSR may be delayed.</p>
+<h3>Report locations and provisional impacts</h3>
+<div class="scroll" id="riseByArea"></div>
+<p>Locations use 2020 Census urban area boundaries. They do not classify the contributing basin. Report counts can be dominated by one storm. Blocks group successive reports separated by at most 24 hours. Impact labels are frozen for this analysis and may contain errors.</p>
+<div class="flex"><h3>Open a case at the strongest rise</h3><button id="riseExport">Export selection CSV</button></div>
+<div id="riseCases"></div>
+<h3>Does a rise add information about impact?</h3>
+<p>Fixed test across years, independent of the filters above. At the last grid at least 30 minutes before each LSR, compare the 3 km maximum USF with and without recent rises. Target is provisional impact 3–4 versus 1–2 among reports. Years are held out in turn. Intervals resample time blocks of held-out losses.</p>
+<div class="scroll" id="riseModel"></div>
+<p>Intervals spanning zero leave the direction uncertain. This experiment cannot establish detection skill, false alarms or warning lead time. <a href="crest/rises.csv" download>All rise measurements</a></p>
+</details>
+<hr><div class="flex"><b>Full-window research and case review</b><label>Radius <select id="cRadius"><option value="1">1 km</option><option value="3" selected>3 km</option><option value="5">5 km</option></select></label>
+</div>
+<p class="minor">Separate from the threshold test above. These views use their own filters.</p>
+<details><summary>Peak timing and final-hour impact summaries</summary><div class="flex"><label>Signal <select id="cLag"><option value="10">Δ10 min</option><option value="30">Δ30 min</option><option value="P">Computed P</option></select></label>
 <label>Study group <select id="cGroup"><option value="all">All paired reports</option><option value="flash">Flash Flood only</option><option value="interior">Exclude edge peaks and timing flags</option></select></label>
 <a href="crest/paired-peaks.csv" download>Download peak data</a>
 </div>
 <div id="pCohort"></div>
 <details><summary>How Computed P works</summary><p>The Viewer score blends two growth curves using the current CREST level and its 10-minute change at each grid point. P ranges from 0 to 5,000. It is an index, not a probability. A maximum at the cap may repeat. The signed Δ10 uses uncapped cfs/smi. The table below uses the final hour. Peak timing and case plots use complete six-hour pre-report and one-hour post-report windows.</p></details>
 <div id="cCounts"  class="cards"></div><div id="cText"></div>
-<details><summary>Impact test · Does Computed P or Δ10 improve on CREST level?</summary>
+</details><details><summary>Impact test · Does Computed P or Δ10 improve on CREST level?</summary>
 <p>Among reports with classifiable remarks, compare how well the models distinguish provisional damage or life-safety labels from other reported impacts. Inputs use the last grid valid at least 30 minutes before the report. The 3 km test is fixed across the selectors above.</p>
 <div id="cModel"></div>
 </details>

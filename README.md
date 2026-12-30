@@ -86,7 +86,7 @@ Heat radius is Gaussian standard deviation in km with a cutoff at three standard
 - **Replay ranges** follows the current filters and cell. Sort by the highest CREST unit streamflow or 10/30-minute change, choose 1, 3 or 5 km, and select a row to locate the first maximum. [Download all ranges](crest/replay-ranges.csv). Minimum and maximum refer to the series of circle maxima. The individual replay can also show the range of spatial P90.
 - **All available CREST** includes 319 complete windows and 14 partial windows. Another 342 LSRs predate this archive and stay on the map. Native 0.01° tiles are 32 × 24 pixels. Each replay targets ten-minute grids from six hours before through one hour after the recorded LSR, with the latest prior grid at an off-cycle LSR. No gap filling. Usable grid counts exclude repeated cursor references. For partial windows, the stable spatial mask covers available frames only. Missing operands invalidate a change. Lagged changes use earlier source grids when available.
 - **Preloaded products** retains the two detailed cases. Select **Full CREST window** on those reports for the longer CREST view. Use the switched product’s grid timestamps when interpreting different update frequencies. CSV exports distinguish grid and cursor times.
-- **Rise analysis** links each case to the strongest pre-report rise for the selected lookback, radius and run length. **Same-cell level and rise** in a CREST replay shows the number of cells meeting either or both illustrative criteria at the cursor and jumps to the first joint occurrence observed anywhere before the LSR in that replay. The first observed hit may already be in progress. [Measurements](crest/rises.csv) · [Results and limitations](crest/rise-analysis.md).
+- **CREST study → Sustained rises** links each case to the strongest pre-report rise for the selected lookback, radius and run length. **Same-cell level and rise** in a CREST replay shows the number of cells meeting either or both illustrative criteria at the cursor and jumps to the first joint occurrence observed anywhere before the LSR in that replay. The first observed hit may already be in progress. [Measurements](crest/rises.csv) · [Results and limitations](crest/rise-analysis.md).
 
 ### Rebuild the new layers
 
@@ -106,6 +106,12 @@ curl -fsSLO https://www2.census.gov/geo/tiger/TIGER2023/PRIMARYROADS/tl_2023_us_
 ```
 
 ## CREST study and post-event review
+
+The opening chart compares first observed threshold hits using complete CREST records. Defaults are flash flood reports, 3 km and three hours through LSR valid time. The illustrative settings are 200 cfs/smi, a 50 cfs/smi increase over ten minutes and Computed P of 1,000. Change each threshold to explore sensitivity. The chart uses all matching reports, including misses and first-grid hits.
+
+For each comparison, subtract the first signal hit time from the first CREST level hit time. Positive differences mean earlier signals. Exclude pairs with either hit on the first grid from the median because the crossing may predate the window. A signal-only case has no measurable time difference. The comparison uses separate spatial maxima and allows different winning cells. A 10-minute difference can use a prior grid just outside the lookback.
+
+The sample includes reported events only. Repeated reports may share a storm. These comparisons cannot determine warning performance without independent onset, warning issuance, data availability times and non-event controls. The sustained-rise section retains its fixed same-cell criteria.
 
 Open **CREST study** for all reports with complete archive listings. Peak timing retains the two multi-product dates. Open grid replay transfers the study cursor and radius to the Explorer. Keep the full project directory together for offline use.
 

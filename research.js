@@ -8,7 +8,7 @@ const human=id=>reviews[id]&&!reviews[id].auto
 const statusOf=id=>human(id)?'Reviewed':reviews[id]?.auto?'Auto-filled':'Provisional'
 const level=id=>reviews[id]?.level??labels[id][0]
 const desc=['Insufficient detail or threatened impacts only','Reported inundation without a higher documented impact','Deep road water, closure, stalled vehicle or evacuation','Water entering buildings or physical damage','Rescues or people trapped']
-const views=[0,1,5,6,2,3,4]
+const views=[0,1,5,6,2,3]
 function view(i){
  pause()
  document.querySelector('main').hidden=i!==0
@@ -16,7 +16,6 @@ function view(i){
  $('review').hidden=i!==1
  $('timing').hidden=i!==2
  $('crestLab').hidden=i!==3
- $('riseLab').hidden=i!==4
  $('caseLab').hidden=i!==5
  $('impactMapLab').hidden=i!==6
  if(i===6)window.renderImpactMap()
