@@ -164,7 +164,7 @@ b,a,small{color:var(--teal)}small{font-size:12px}p{color:#d5e0ed}h3{font-size:17
 <select id="wShow" aria-label="Filter signal comparison"><option value="">All selected cases</option><option value="upgrade">FFW tier upgraded by LSR</option><option value="rise">Δ10 earlier</option><option value="p">P earlier</option><option value="later">Coverage after LSR only or after gap</option><option value="expired">Prior coverage ended</option><option value="none">No nearby match</option></select>
 </div>
 <div id="wList" class="wScroll"></div>
-<small>↑ indicates a tier upgrade. Lead is minutes from the selected coverage start to LSR valid time. Positive Δ10 and P differences indicate an earlier sampled signal. Select a report for its history. Search and signal filters affect only the case list and CSV.</small>
+<small>↑ indicates a tier upgrade. Lead is minutes from the selected coverage start to LSR valid time. Positive Δ10 and P differences indicate an earlier sampled signal. Select a report for its history. Search and signal filters update the group chart, case list and CSV. The summary tables keep the full product selection.</small>
 <div class="wPair">
 <article><h3 id="wPlace"></h3><p id="wNote"></p><div id="wMap"></div><p id="wMapNote"></p></article>
 <article><h3>Coverage history · UTC</h3><div class="scroll" id="wHistory"></div>
@@ -1294,7 +1294,7 @@ el('startTime').onclick=()=>go(0)
 <script src="crest-ui.js?v=180"></script>
 <script src="rise-data.js?v=180"></script>
 <script src="rise-ui.js?v=180"></script>
-<script src="warning-data.js"></script><script src="warnings.js"></script>
+<script src="warning-data.js"></script><script src="warnings.js?v=distribution"></script>
 <script>
 if(!window.effectiveImpact){document.getElementById('tabs').hidden=true;impactFilter.hidden=true}
 draw()

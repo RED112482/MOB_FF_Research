@@ -67,6 +67,69 @@ function coverageAtReport(rows,products){
   const age=row?.[0]
   return {age,status,diff:ref&&status==='Timed'?age+ref.a:null}
  }
+ const panel=node('article','')
+ panel.id='wAggregate'
+ panel.innerHTML=`
+ <div class="flex"><h3 id="wGroupTitle" style="margin-right:auto"></h3>
+ <select id="wOrigin" aria-label="Timing reference"><option value="issue">Relative to issuance</option><option value="lsr">Relative to LSR</option></select>
+ <label><input type="checkbox" id="wCommon"> Same reports for both signals</label></div>
+ <div id="wSample"></div><div class="scroll" id="wGraphic"></div><small id="wExplain"></small>`
+ $('wFilters').after(panel)
+ $('wSettings').before(node('small','Thresholds below also control the group chart.'))
+ $('wOrigin').onchange=$('wCommon').onchange=distribution
+ function distribution(){
+  const origin=$('wOrigin')
+  origin.disabled=mode===-1
+  const lsr=origin.disabled||origin.value==='lsr'
+  if(origin.disabled)origin.value='lsr'
+  const sample=$('wCommon').checked?visible.filter(x=>x.rise.status==='Timed'&&x.p.status==='Timed'&&(lsr||reference(x))):visible
+  $('wGroupTitle').textContent=title(mode)+' · '+(lsr?'Timing before the LSR':'How early was the signal?')
+  $('wSample').textContent=visible.length+' selected LSRs'+($('wCommon').checked?' · '+sample.length+' with both timed signals':'')+' · '+minutes()/60+' h · '+km()+' km · Δ10 ≥ '+$('wRise').value+' cfs/smi per 10 min · P ≥ '+$('wP').value
+  const rows=[]
+  function series(label,color,get){
+   const points=sample.map(x=>({x,t:get(x)})).filter(p=>Number.isFinite(p.t)).sort((a,b)=>a.t-b.t)
+   rows.push({label,color,points})
+  }
+  if(lsr)for(let i=1;i<=4;i++)series(['','Advisory','Base','Considerable','Emergency'][i],colors[i],x=>x.starts[i]?.a)
+  for(const [k,label,color] of [['rise','CREST Δ10','#83ead7'],['p','Computed P','#b1dbff']]){
+   series(label,color,x=>lsr?(x[k].status==='Timed'?-x[k].age:null):(x[k].diff==null?null:-x[k].diff))
+  }
+  const values=rows.flatMap(r=>r.points.map(p=>p.t))
+  const plot=$('wGraphic')
+  $('wExplain').textContent='Each dot represents one report per row. The thick band covers the middle 50%. ◆ Mean · │ Median. '+(lsr?'Product rows use the start of the active tier. Row samples can differ, so compare paired differences in the issuance view.':'Green dots came before coverage, white at the same minute and coral afterward. The average includes later hits. Only timed pairs enter each row.')+' Missing or incomplete windows, initial-grid hits and absent hits are excluded from signal rows. Earlier signals do not establish warning lead time.'
+  if(!values.length){plot.textContent='No eligible times for this selection.';return}
+  const lo=Math.min(-30,...values),hi=lsr?0:Math.max(30,...values)
+  const step=[10,15,30,60,90,120,180,240,360,720,1440].find(n=>n>=(hi-lo)/9)||2880
+  const left=Math.floor(lo/step)*step,right=Math.ceil(hi/step)*step
+  const X=t=>150+640*(t-left)/(right-left),bottom=42+rows.length*66
+  let svg='<svg viewBox="0 0 1080 '+(bottom+32)+'" style="min-width:840px;width:100%" role="img" aria-label="Distribution of report times, minutes relative to '+(lsr?'LSR':'coverage start')+'" fill="#bcd2e7" font-size="13">'
+  const label=(x,y,t,color='#bad1e6',anchor='start')=>'<text x="'+x+'" y="'+y+'" fill="'+color+'" text-anchor="'+anchor+'">'+t+'</text>'
+  svg+=label(0,19,lsr?'Minutes before report':'← Earlier','#7ce9cb')+label(X(0),19,lsr?'LSR':'Coverage starts','#fff','middle')
+  if(!lsr&&790-X(0)>100)svg+=label(790,19,'Later →','#ffac99','end')
+  for(let i=left;i<=right;i+=step){
+   svg+='<path d="M'+X(i)+' 26V'+bottom+'" stroke="'+(i?'#24394e':'#eef6ff')+'" stroke-dasharray="'+(i?'none':'4 4')+'"/>'+label(X(i),bottom+20,(i>0?'+':'')+i+'m',undefined,'middle')
+  }
+  const phrase=t=>Math.abs(t)<.05?'Same minute':Math.abs(t).toFixed(1)+' min '+(t<0?(lsr?'before':'earlier'):'later')
+  rows.forEach(({label:name,color,points},j)=>{
+   const y=66+j*66,n=points.length
+   svg+=label(0,y-4,name,color)+label(0,y+15,n+' reports')
+   if(!n){svg+=label(820,y,'No eligible times');return}
+   const times=points.map(p=>p.t),mean=times.reduce((a,b)=>a+b,0)/n
+   const q=f=>{const i=(n-1)*f,l=Math.floor(i);return times[l]+(i-l)*(times[Math.ceil(i)]-times[l])}
+   svg+='<path d="M'+X(q(.25))+' '+y+'H'+X(q(.75))+'" stroke="'+color+'" opacity=".22" stroke-width="20" stroke-linecap="round"/>'
+   const bins=new Map()
+   for(const {x,t} of points){
+    const b=Math.round(X(t)/6),i=bins.get(b)||0
+    bins.set(b,i+1)
+    const dy=[0,-5,5,-10,10,-15,15,-20,20][i%9]
+    svg+='<circle cx="'+X(t)+'" cy="'+(y+dy)+'" r="2.7" fill="'+(lsr?color:t<0?'#69e1bb':t===0?'white':'#ff9279')+'" fill-opacity=".7"><title>#'+x.r.id+' · '+phrase(t)+'</title></circle>'
+   }
+   svg+='<path d="M'+X(q(.5))+' '+(y-20)+'v40" stroke="white" stroke-width="2"/><path d="M'+X(mean)+' '+(y-8)+'l8 8 -8 8 -8 -8Z" fill="#fff" stroke="#102236"/>'
+   svg+=label(820,y-10,'Mean '+phrase(mean),'#fff')+label(820,y+7,'Median '+phrase(q(.5)))
+   if(!lsr)svg+=label(820,y+24,pct(times.filter(t=>t<0).length,n)+' earlier','#83ebd5')
+  })
+  plot.innerHTML=svg+'</svg>'
+ }
  function render(){
   const base=records.filter(({r})=>r.time.startsWith($('wYear').value)&&(!$('wCounty').value||r.county===$('wCounty').value)&&(!$('wType').value||r.type===$('wType').value)&&(!$('wImpact').value||effectiveImpact(r.id)===+$('wImpact').value))
   const counts=colors.map((_,i)=>base.filter(x=>x.highest===i).length)
@@ -77,7 +140,7 @@ function coverageAtReport(rows,products){
   for(const i of [6,0,1,5,2,3,4,-1]){
    const rows=base.filter(x=>eligible(x,i))
    const leads=rows.map(x=>x.starts[i]).filter(Boolean).map(a=>-a.a)
-   const b=button(title(i),()=>{mode=i;$('wShow').value=$('wFind').value='';render()})
+   const b=button(title(i),()=>{if(mode===-1)$('wOrigin').value='issue';mode=i;$('wShow').value=$('wFind').value='';render()})
    b.setAttribute('aria-pressed',String(i===mode))
    add([b,rows.length,pct(rows.length,base.length),fmt(median(leads)),...[15,30,60].map(t=>leads.length?leads.filter(v=>v>=t).length:'—')])
   }
@@ -110,6 +173,7 @@ function coverageAtReport(rows,products){
   $('wCaution').textContent=(before?before+' reports already covered when this window opened. ':'')+'Exploratory thresholds. Only complete windows with a first hit after the initial grid enter the timing comparison. '+(mode===6?'All reports uses the first active listed product. ':'')+'These minutes measure an opportunity to investigate. They cannot establish a feasible issue time or verified warning lead time.'
   const q=$('wFind').value.toLowerCase().trim(),show=$('wShow').value
   visible=rows.filter(x=>(!q||[x.r.id,x.r.place,x.r.note,x.r.county].join(' ').toLowerCase().includes(q))&&(!show||({upgrade:x.upgraded,rise:x.rise.diff>0,p:x.p.diff>0,later:!x.highest&&x.later,expired:!x.highest&&x.expired,none:!x.history.length})[show])).reverse()
+  distribution()
   list()
  }
  const display=v=>v.diff!=null?(v.diff>0?'+':'')+v.diff+'m':v.status==='Timed'?v.age+'m to LSR':v.status
@@ -220,6 +284,7 @@ function coverageAtReport(rows,products){
   for(const id of ['wYear','wCounty','wType','wImpact','wShow','wFind'])$(id).value=''
   for(const id of ['wHours','wRadius'])$(id).value=3
   for(const id of ['wP','wRise'])$(id).value=$(id).defaultValue
+  $('wCommon').checked=false;$('wOrigin').value='issue'
   mode=5;render()
  }
  window.renderWarnings=render
