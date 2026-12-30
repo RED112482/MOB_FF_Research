@@ -33,6 +33,8 @@ window.switchLab=view
 window.impactStatus=statusOf
 window.effectiveImpact=level
 window.reviewReport=id=>{
+ $('advancedTraining').open=true
+ requestAnimationFrame(()=>$('advancedTraining').scrollIntoView({block:'start'}))
  $('queue').value='all'
  $('findNote').value=$('reviewYear').value=$('reviewCounty').value=''
  current=byId.get(id)
@@ -44,16 +46,82 @@ window.reportImpact=r=>{
  el.textContent=statusOf(r.id)+' · '+level(r.id)+' · '+names[level(r.id)]
  $('detail').append(el)
 }
+// Keep the first assigned suggestion stable when corrections change the next vote.
+const original=r=>reviews[r.id]?.initial??(reviews[r.id]?.auto?reviews[r.id].level:human(r.id)?labels[r.id][0]:learner.suggest(r).level)
+let category=null,visibleRows=50
+function quickReview(reset=false){
+ if(reset)visibleRows=50
+
+ const box=$('quickLabels'),top=reset?0:box.scrollTop
+ const query=$('quickSearch').value.trim().toLowerCase()
+ const counts=names.map(()=>0),assigned=names.map(()=>0),rows=[]
+ for(const r of D){
+  const initial=original(r)
+  counts[initial]++
+  if(reviews[r.id])assigned[level(r.id)]++
+  if(category!=null&&category!==initial)continue
+  if(query&&![r.id,r.note,r.county,r.place,r.time].join(' ').toLowerCase().includes(query))continue
+  rows.push(r)
+ }
+ $('levelBreakdown').replaceChildren()
+ names.forEach((name,i)=>{
+  const b=document.createElement('button')
+  b.setAttribute('aria-pressed',String(category===i))
+  b.title=desc[i]
+  b.innerHTML='<b>L'+i+' · '+name+'</b><strong>'+counts[i]+' suggested</strong>'+assigned[i]+' assigned'
+  b.onclick=()=>{category=category===i?null:i;quickReview(true)}
+  $('levelBreakdown').append(b)
+ })
+ $('quickCount').textContent=(category==null?'All levels':'Suggested L'+category)+' · '+rows.length+' reports'
+ box.replaceChildren()
+ for(const r of rows.slice(0,visibleRows)){
+  const line=document.createElement('article'),text=document.createElement('div'),meta=document.createElement('small')
+  const controls=document.createElement('div'),select=document.createElement('select')
+  meta.textContent='#'+r.id+' · '+r.time.slice(0,10)+' · '+r.place+' · '+r.county+' · Suggested L'+original(r)+' · '+statusOf(r.id)
+  text.append(meta,r.note||'No remark recorded')
+  select.setAttribute('aria-label','Impact level for report '+r.id)
+  names.forEach((n,i)=>select.add(new Option('L'+i+' · '+n,i)))
+  select.value=reviews[r.id]?.level??original(r)
+  function commit(){
+   const initial=original(r)
+   reviews[r.id]={initial,level:+select.value,note:reviews[r.id]?.note||''}
+   persist()
+   $('quickFeedback').textContent='#'+r.id+' saved as L'+select.value+' · Model updated'
+   reviewList(r.id)
+   refreshLabels()
+  }
+  select.onchange=commit
+  controls.append(select)
+  if(!human(r.id)){
+   const confirm=document.createElement('button')
+   confirm.textContent='Confirm'
+   confirm.onclick=commit
+   controls.append(confirm)
+  }
+  line.append(text,controls);box.append(line)
+ }
+ if(rows.length>visibleRows){
+  const more=document.createElement('button')
+  more.textContent='Show more reports'
+  more.onclick=()=>{visibleRows+=50;quickReview()}
+  box.append(more)
+ }
+ box.scrollTop=top
+}
+$('allSuggested').onclick=()=>{category=null;$('quickSearch').value='';quickReview(true)}
+$('quickSearch').oninput=()=>quickReview(true)
+
 const training={}
 const learner=impactLearner(D,labels,training)
 try{$('useSeeds').checked=localStorage.getItem(storage+'-include')!=='false'}catch{}
 $('useSeeds').onchange=()=>{persist();reviewList(current?.id)}
 function bulk(clear){
+ $('quickFeedback').textContent=''
  // Freeze every recommendation before modifying the training set.
  const changes=clear?D.filter(r=>reviews[r.id]?.auto).map(r=>[r.id,null]):
   D.filter(r=>!reviews[r.id]).map(r=>{
    const v=learner.suggest(r)
-   return [r.id,{level:v.level,note:'',auto:v.learned==null?'rule':'model'}]
+   return [r.id,{level:v.level,initial:v.level,note:'',auto:v.learned==null?'rule':'model'}]
   })
  for(const [id,v] of changes)if(v)reviews[id]=v;else delete reviews[id]
  if(!clear)$('useSeeds').checked=true
@@ -74,7 +142,7 @@ function retrain(){
   if(!v.auto||$('useSeeds').checked)training[r.id]=v
  }
  const left=D.length-auto-manual
- $('seedAll').textContent='Apply suggested levels to all unassigned ('+left+')'
+ $('seedAll').textContent='Apply suggested values ('+left+')'
  $('seedAll').disabled=!left
  $('clearSeeds').disabled=!auto
  $('useSeeds').disabled=!auto
@@ -100,7 +168,7 @@ function assist(r){
  $('examples').parentElement.hidden=!neighbors.length
  $('examples').parentElement.open=false
 }
-$('blind').onchange=()=>{if(current){assist(current);if(reviews[current.id]?.auto)mark($('blind').checked?undefined:level(current.id))};$('evidence').hidden=$('blind').checked}
+$('blind').onchange=()=>{$('simpleTraining').hidden=$('blind').checked;if(current){assist(current);if(reviews[current.id]?.auto)mark($('blind').checked?undefined:level(current.id))};$('evidence').hidden=$('blind').checked}
 $('startLearn').onclick=()=>{$('queue').value='learn';$('findNote').value='';reviewList()}
 $('backup').onclick=()=> {
  const a=document.createElement('a')
@@ -118,7 +186,7 @@ $('importReviews').onchange=async e=>{
   let added=0
   for(const [id,v] of rows){
    const auto=['model','rule'].includes(v.auto)?v.auto:null
-   if(!reviews[id]||(reviews[id].auto&&!auto)){reviews[id]={level:v.level,note:v.note,auto};added++}
+   if(!reviews[id]||(reviews[id].auto&&!auto)){reviews[id]={level:v.level,note:v.note,auto,initial:names[v.initial]&&Number.isInteger(v.initial)?v.initial:undefined};added++}
   }
   $('localMessage').textContent='Imported '+added+' reviews. Existing human reviews preserved.'
   persist()
@@ -140,6 +208,7 @@ function persist(){
 }
 
 function reviewList(next){
+ quickReview()
  const mode=$('queue').value,q=$('findNote').value.toLowerCase()
  queue=D.filter(r=>r.time.startsWith($('reviewYear').value)&&(!$('reviewCounty').value||r.county===$('reviewCounty').value)&&({all:true,learn:!human(r.id),auto:!!reviews[r.id]?.auto,diff:mode==='diff'&&reviews[r.id]?.auto&&learner.suggest(r).level!==level(r.id),conflict:mode==='conflict'&&!human(r.id)&&learner.suggest(r).level!==labels[r.id][0],pending:!reviews[r.id],flagged:!!labels[r.id][3],done:!!human(r.id)})[mode]&&[r.id,r.place,r.county,r.note].join(' ').toLowerCase().includes(q))
  if(mode==='learn'){
@@ -167,7 +236,7 @@ function select(r){
  if(!r)return
  const idx=queue.indexOf(r)
  Array.from($('reviewList').children).forEach((b,i)=>b.classList.toggle('active',i===idx))
- $('reviewList').children[idx].scrollIntoView({block:'nearest'})
+ if($('advancedTraining').open)$('reviewList').children[idx].scrollIntoView({block:'nearest'})
  $('reviewPlace').textContent='#'+r.id+' · '+r.place+' · '+r.county
  $('reviewMeta').textContent=r.time+' UTC · '+r.source+' · '+r.type
  $('remark').textContent=r.note||'No remark recorded'
@@ -195,7 +264,7 @@ function advance(){return queue[(queue.indexOf(current)+1)%queue.length]}
 function save(revert){
  const next=advance()
  if(revert)delete reviews[current.id]
- else reviews[current.id]={level:choice,note:$('reviewNote').value}
+ else reviews[current.id]={initial:original(current),level:choice,note:$('reviewNote').value}
  persist()
  reviewList($('queue').value==='learn'?undefined:next?.id)
  refreshLabels()

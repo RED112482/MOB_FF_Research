@@ -233,10 +233,30 @@ b,a,small{color:var(--teal)}small{font-size:12px}p{color:#d5e0ed}h3{font-size:17
 #review .flex{margin:7px 0}
 </style>
 <h2>Report Classifier Training</h2>
+<style>
+#levelBreakdown{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:8px;margin:12px 0}
+#levelBreakdown button{text-align:left;white-space:normal;margin:0;padding:10px;background:#101f30;border:1px solid #344859;color:#d6e6f4;border-radius:9px}
+#levelBreakdown strong{display:block;font-size:21px;color:#8eeadd}
+#levelBreakdown button[aria-pressed=true]{border-color:#6cdcca;background:#173d46}
+#quickLabels{max-height:48vh;overflow:auto;border-radius:8px;background:#091624}
+#quickLabels article{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:14px;padding:12px;border-bottom:1px solid #263849;font-size:14px}
+#quickLabels small{display:block;color:#a2bbce;margin-bottom:4px}
+#quickLabels select{max-width:100%;font-size:13px}
+#quickLabels button{font-size:12px}
+#quickFeedback{color:#8eeadd}
+@media(max-width:700px){#quickLabels article{grid-template-columns:1fr}#levelBreakdown{grid-template-columns:1fr 1fr}}
+</style>
+<div id="simpleTraining"><div class="flex"><button id="seedAll" class="primary"></button><span id="seedInfo"></span></div>
+<small>Apply fills all unassigned reports. Select an original suggestion below to review its remarks. Changing a level saves it and retrains the model in this browser. Older reviews without a saved suggestion show the original rule level.</small>
+<div id="levelBreakdown"></div>
+<div class="flex"><button id="allSuggested">All levels</button><input id="quickSearch" aria-label="Search training remarks" placeholder="Search remarks, county or ID"><span id="quickCount"></span><span id="quickFeedback" role="status"></span></div>
+<div id="quickLabels"></div></div>
+<details id="advancedTraining"><summary>Detailed review, learning sessions and backups</summary>
+
 <div class="flex"><button id="startLearn" class="primary">Start learning session</button><span id="trainStats"></span></div>
 <div id="bulkPanel" style="background:#102737;border:1px solid #275566;padding:10px 14px;border-radius:10px">
-<div class="flex"><button id="seedAll" class="primary"></button><button id="clearSeeds">Remove auto-filled labels</button><label><input type="checkbox" id="useSeeds" checked>Train with auto-filled labels</label></div>
-<small id="seedInfo" role="status"></small>
+<div class="flex"><button id="clearSeeds">Remove auto-filled labels</button><label><input type="checkbox" id="useSeeds" checked>Train with auto-filled labels</label></div>
+
 <small>Applies to all unassigned reports, including those outside the current filter. Save &amp; next confirms or corrects one label. Removing auto-filled labels keeps your reviews.</small>
 </div>
 <details><summary>How the assistant learns</summary><p>Save a 0–4 label to teach the local model. Level 0 means insufficient evidence. Review all reports or start a session to prioritize disagreements and ambiguous wording. Each save or revert updates the suggestions. Hide suggestions for an independent review.</p>
@@ -253,7 +273,7 @@ b,a,small{color:var(--teal)}small{font-size:12px}p{color:#d5e0ed}h3{font-size:17
 <div class="flex"><button class="primary" id="applyReview">Save &amp; next</button><button id="undoReview">Revert to provisional</button><button id="skipReview">Skip</button><button id="reviewCase">View case</button></div>
 <details id="evidence"><summary>Show provisional label and matched text</summary><p id="reason"></p></details>
 </div></div>
-<small id="localMessage">Reviews stay in this browser for this site. Export to retain a copy. The timing view uses your reviewed labels.</small>
+<small id="localMessage">Reviews stay in this browser for this site. Export to retain a copy. The timing view uses your reviewed labels.</small></details>
 </section>
 <section id="timing">
 <h2>When did the strongest signal occur?</h2>
