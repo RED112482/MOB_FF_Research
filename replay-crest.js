@@ -36,7 +36,7 @@ async function crestHistory(r){
  }
  const factor=1.609344**2/.3048**3
  const round=v=>Math.round(v*100)/100
- for(const [key,lag] of [['usf',0],['rise10',1],['run2',2],['run3',3],['change',3]]){
+ for(const [key,lag] of [['usf',0],['rise10',1],['computed',1],['run2',2],['run3',3],['change',3]]){
   const frames={},run=key.startsWith('run')
   for(let t=3;t<n;t++){
    if(!pack.available[t]||!pack.available[t-lag])continue
@@ -45,6 +45,7 @@ async function crestHistory(r){
    const tile=new Int32Array(N).fill(-2147483648)
    for(let i=0;i<N;i++){
     let v=(native[t*N+i]-(lag?native[(t-lag)*N+i]:0))*factor
+    if(key==='computed')v=crestP(native[t*N+i],native[(t-1)*N+i])
     if(run){
      v=Infinity
      for(let h=t;h>t-lag;h--)v=Math.min(v,(native[h*N+i]-native[(h-1)*N+i])*factor)
@@ -61,7 +62,7 @@ async function crestHistory(r){
    })
    frames[iso(t-3)]=[stats,tile]
   }
-  layers[key]={unit:run?'cfs/smi per 10 min':'cfs/smi',refs,frames}
+  layers[key]={unit:key==='computed'?'P':run?'cfs/smi per 10 min':'cfs/smi',refs,frames}
  }
  return {times,report:times.indexOf(report),layers,cells:total,regional:true,maskIndices:masks}
 }
@@ -122,7 +123,7 @@ function updateDirectory(){
   const peak=v?new Date(start+v[2]*600000).toISOString().slice(0,16).replace('T',' '):'—'
   btn.onclick=()=>{
    parent.open=false;extendedMode=true;focused=true;rad=km;metric=0
-   seriesKey=['usf','rise10','change'][field]
+   seriesKey=['usf','rise10','change','computed'][field]
    el('markPeak').checked=true
    jumpRise=v?{id:r.id,end:toMin(peak.replace(' ','T')+'Z',r.time.replaceAll('/','-').replace(' ','T')+'Z')}:null
    show(r);el('inspect').scrollIntoView({block:'start'})
@@ -170,3 +171,10 @@ function paintJoint(ctx,x,y){
 }
 el('jointLength').onchange=()=>{jointSummary();paintGrid()}
 el('jointMark').onchange=paintGrid
+
+// Match mrms-cusf-viewer app.py, including its rounded conversion and display caps.
+function crestP(now,prior){
+ const clip=x=>Math.min(2000,Math.max(0,x*91.8))
+ const c=clip(now),d=c-clip(prior),f=Math.min(1,c/200)
+ return Math.max(0,Math.min(5000,(1-f)*1500*Math.expm1(.001*d)/Math.expm1(.25)+f*5000*Math.expm1(.007*d)/Math.expm1(1.75)))
+}

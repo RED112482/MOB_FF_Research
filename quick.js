@@ -32,7 +32,8 @@ const reviewHour=(()=>{
   return new Int32Array(await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer())
  }
  const dlg=$('radarReview'),canvas=$('quickMap'),ctx=canvas.getContext('2d')
- let reports=[],r,key,km,mins,mark,bytes,selected,error,seq=0,source
+ let native,core,derivedError
+ let reports=[],r,key,km,mins,mark,selected,error,seq=0,source
  const info=k=>summary(r,k,km,mins)
  const palette=k=>scales[familyOf(k)]
  const val=displayValue
@@ -67,9 +68,10 @@ const reviewHour=(()=>{
   $('quickGrid').hidden=$('quickFull').hidden=!available
   $('quickMissing').hidden=available
   if(!available)return
-  bytes=null;error=''
+  core=native=null;error=derivedError=''
   select(key)
-  get(r.id).then(a=>{if(seq===token){bytes=a;paint()}}).catch(()=>{if(seq===token){error='Grid file unavailable. Reload to retry.';paint()}})
+  crestHistory(r).then(h=>{if(seq===token){native=h.layers;paint()}}).catch(()=>{if(seq===token){derivedError='CREST grids unavailable';paint()}})
+  get(r.id).then(a=>{if(seq===token){core=a;paint()}}).catch(()=>{if(seq===token){error='Grid file unavailable. Reload to retry.';paint()}})
  }
  function select(k,index){
   key=k
@@ -96,7 +98,7 @@ const reviewHour=(()=>{
    tiny.className='tiny'
    s.rows.forEach((row,i)=>{
     const bar=document.createElement('i'),v=row[c]
-    bar.style.height=v==null?'100%':(Math.round(16*v/(a?.[c]||1))+3)+'px'
+    bar.style.height=v==null?'100%':(Math.round(16*Math.abs(v)/(Math.max(...s.rows.map(t=>Math.abs(t[c]??0)))||1))+3)+'px'
     bar.style.background=v==null?'#4b423b':shade(v,palette(k))
     bar.title=iso(r,row[0])+'Z · '+val(v)
     if(k===key&&i===selected)bar.className='here'
@@ -115,19 +117,23 @@ const reviewHour=(()=>{
    if(s.n<s.rows.length||!s.n)count.className='gap'
   }
  }
+ function grid(a){
+  if(key!=='rise10'&&key!=='computed')return core
+  return a&&native?.[key].frames[iso(r,a[0]).replace(' ','T')+'Z']?.[1]
+ }
  function paint(){
   const s=info(key),a=s.rows[selected],unit=r.snapshot[key].unit
-  const ramp=palette(key),top=ramp.at(-1)[0]
+  const bytes=grid(a),ramp=palette(key),bottom=ramp[0][0],top=ramp.at(-1)[0]-bottom
   $('quickField').textContent=fields[key]+' · '+unit
   $('quickClock').textContent=a?iso(r,a[0])+' UTC · '+a[0]+' min before LSR':'No scheduled grid inside window'
   $('quickTop').textContent='Max '+val(a?.[s.c])+' · P90 '+val(a?.[s.c+1])
-  $('quickLegend').style.background='linear-gradient(to right,'+ramp.map(([v,color])=>color+' '+(100*v/top)+'%').join(',')+')'
-  $('quickTicks').replaceChildren(...[0,.25,.5,.75,1].map(v=>{const x=document.createElement('span');x.textContent=+(v*top).toFixed(2);return x}))
+  $('quickLegend').style.background='linear-gradient(to right,'+ramp.map(([v,color])=>color+' '+(100*(v-bottom)/top)+'%').join(',')+')'
+  $('quickTicks').replaceChildren(...[0,.25,.5,.75,1].map(v=>{const x=document.createElement('span');x.textContent=+(bottom+v*top).toFixed(2);return x}))
   $('quickProbe').textContent='Hover or tap a grid cell for its value.'
   ctx.fillStyle='#101d2b';ctx.fillRect(0,0,768,576)
   if(!bytes||a?.[1]==null){
    ctx.font='24px sans-serif';ctx.fillStyle='#c4d3ea'
-   ctx.fillText(error||(!bytes?'Loading grid…':'No grid for this time'),90,285);return
+   ctx.fillText(a?.[1]==null?'No grid for this time':((['computed','rise10'].includes(key)?derivedError:error)||'Loading grid…'),90,285);return
   }
   const cos=Math.cos(r.y*Math.PI/180)
   let win=-1,best=-Infinity
@@ -149,7 +155,7 @@ const reviewHour=(()=>{
   ctx.beginPath();ctx.arc(384,288,6,0,2*Math.PI);ctx.fillStyle='white';ctx.fill();ctx.strokeStyle='black';ctx.stroke()
  }
  canvas.onpointerdown=canvas.onpointermove=e=>{
-  const a=info(key).rows[selected]
+  const a=info(key).rows[selected],bytes=grid(a)
   if(!bytes||a?.[1]==null)return
   const b=canvas.getBoundingClientRect(),x=Math.floor((e.clientX-b.left)*32/b.width),y=Math.floor((e.clientY-b.top)*24/b.height)
   if(x<0||x>31||y<0||y>23)return
@@ -169,14 +175,14 @@ const reviewHour=(()=>{
  $('quickReview').onclick=()=>{dlg.close();reviewReport(r.id)}
  $('quickFull').onclick=()=>{
   const age=info(key).rows[selected]?.[0]??0
-  if(bytes){
+  if(core){
    const prefilled=loadedCases.get(r.id)||{}
    for(const k of Object.keys(archiveFields)){
     const frames=prefilled[k]??={}
     for(const a of window.hourData[r.id][k]){
      if(a[1]==null)continue
      const t=iso(r,a[0]).replace(' ','T')+'Z'
-     frames[t]=[[a.slice(2,5),a.slice(5,8),a.slice(8,11)],bytes.slice(768*a[1],768*(a[1]+1))]
+     frames[t]=[[a.slice(2,5),a.slice(5,8),a.slice(8,11)],core.slice(768*a[1],768*(a[1]+1))]
     }
    }
    loadedCases.set(r.id,prefilled)

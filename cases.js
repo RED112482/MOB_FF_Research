@@ -2,7 +2,7 @@
 const $=id=>document.getElementById(id)
 const names=window.impactData[0],colors=['#b0c4d8','#6bdfde','#f8d065','#ff9b6d','#ff839f']
 const years=unique(D.map(r=>r.time.slice(0,4))).reverse(),counties=unique(D.map(r=>r.county))
-const units={usf:'cfs/smi',soil:'%',rate:'in/h',qpe:'in',ffg:'%',ari:'yr'}
+const units={rise10:'cfs/smi',computed:'P',usf:'cfs/smi',soil:'%',rate:'in/h',qpe:'in',ffg:'%',ari:'yr'}
 const unit=k=>units[k.replace(/[136]$/,'')]
 for(const prefix of ['case','review']){
  for(const y of years)$(prefix+'Year').add(new Option(y,y))
@@ -143,7 +143,7 @@ function exportRows(rows){
 function render(id=current?.id){
  const y=$('caseYear').value,c=$('caseCounty').value,l=$('caseLevel').value,s=$('caseSource').value
  all=D.filter(r=>studyArea.matches(r)&&r.time.startsWith(y)&&(!c||r.county===c)&&(!l||label(r.id)===+l)&&(!s||source(r.id)===s)&&(!$('caseAvailable').checked||available(r))).reverse()
- $('caseCounts').textContent=all.length+' reports · '+all.filter(available).length+' with MRMS · '+all.filter(r=>Object.keys(fields).every(k=>value(r,k)?.[0]!=null)).length+' with all 12 products · '+all.filter(r=>available(r)&&Object.keys(fields).some(k=>{const x=details(r,k);return x.n<x.rows.length})).length+' with gaps · '+radius()+' km · '+basis()
+ $('caseCounts').textContent=all.length+' reports · '+all.filter(available).length+' with MRMS · '+all.filter(r=>Object.keys(fields).every(k=>value(r,k)?.[0]!=null)).length+' with all 14 products · '+all.filter(r=>available(r)&&Object.keys(fields).some(k=>{const x=details(r,k);return x.n<x.rows.length})).length+' with gaps · '+radius()+' km · '+basis()
  $('caseExport').disabled=!all.length
  const list=$('caseList')
  list.replaceChildren()

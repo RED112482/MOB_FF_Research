@@ -22,12 +22,20 @@ def summarize_series(data):
                            flat=bool(np.ptp(v)==0)))
     return answer
 
+def calc_p(raw):
+    """Viewer score on same-cell, adjacent native 10-minute fields."""
+    c=np.clip(raw.astype(float)*91.8,0,2000)
+    d=c[3:]-c[2:-1]
+    f=np.minimum(1,c[3:]/200)
+    p=(1-f)*1500*np.expm1(.001*d)/np.expm1(.25)+f*5000*np.expm1(.007*d)/np.expm1(1.75)
+    return np.clip(p,0,5000)
+
 def compute(a):
     # Same fixed set of pixels throughout the window, including lag frames.
     keep=np.isfinite(a).all(axis=0)
     u=a[:,keep]*FACTOR
     if not u.shape[1]:return None
-    fields=[u[3:],u[3:]-u[2:-1],u[3:]-u[:-3]]
+    fields=[u[3:],u[3:]-u[2:-1],u[3:]-u[:-3],calc_p(a[:,keep])]
     values=np.stack([v.max(axis=1) for v in fields],axis=1).round(2)
     cells=np.stack([np.flatnonzero(keep)[v.argmax(axis=1)] for v in fields],axis=1)
     return values,cells,int(keep.sum())
@@ -94,13 +102,13 @@ def stats(a):
 def evaluate(data):
     return {str(km):{str(lag):{name:stats(paired(data,km,index,strict,flash))
             for name,strict,flash in [('all',False,False),('interior',True,False),('flash',False,True)]}
-            for index,lag in [(1,10),(2,30)]} for km in (1,3,5)}
+            for index,lag in [(1,10),(2,30),(3,"P")]} for km in (1,3,5)}
 
 def publication(data,folder):
     folder.mkdir(exist_ok=True,parents=True)
     with (folder/'paired-peaks.csv').open('w',newline='') as f:
         w=csv.writer(f,lineterminator='\n')
-        w.writerow('id reportUTC place county type provisionalImpact timeBlock radiusKm validCells totalCells field peakCfsSmi firstOffsetMin lastOffsetMin tiedFrames edge flat earlierThanLevelMin unambiguousEarlier peakLat peakLon'.split())
+        w.writerow('id reportUTC place county type provisionalImpact timeBlock radiusKm validCells totalCells field unit peak firstOffsetMin lastOffsetMin tiedFrames edge flat earlierThanLevelMin unambiguousEarlier peakLat peakLon'.split())
         for rid,r in data.items():
             for km,z in r['radii'].items():
                 for j,p in enumerate(z['peak']):
@@ -108,7 +116,7 @@ def publication(data,folder):
                     pos=z['points'][z['winner'][a][j]]
                     level=z['peak'][0]
                     ok=j and not p['flat'] and not level['flat'] and p['value']>0
-                    w.writerow([rid,r['utc'],r['place'],r['county'],r['kind'],r['level'],r['block'],km,z['count'],z['total'],['USF','D10','D30'][j],p['value'],r['offset'][a],r['offset'][b],p['ties'],int(p['edge']),int(p['flat']),10*(level['first']-a) if ok else '',int(level['first']>b) if ok else '',round(32.995-pos//400*.01,3),round(-89.995+pos%400*.01,3)])
+                    w.writerow([rid,r['utc'],r['place'],r['county'],r['kind'],r['level'],r['block'],km,z['count'],z['total'],['USF','D10','D30','computed'][j],'P' if j==3 else 'cfs/smi',p['value'],r['offset'][a],r['offset'][b],p['ties'],int(p['edge']),int(p['flat']),10*(level['first']-a) if ok else '',int(level['first']>b) if ok else '',round(32.995-pos//400*.01,3),round(-89.995+pos%400*.01,3)])
     report={'timing':evaluate(data),'impact':impact(data)}
     (folder/'results.json').write_text(json.dumps(report,indent=2,allow_nan=False)+'\n')
     (folder/'study.js').write_text('window.crestStudy='+json.dumps([data,report],separators=(',',':'),allow_nan=False)+';\n')
@@ -145,13 +153,14 @@ def impact(data):
     year,group,y=a[:,:3].T
     if len(set(year))<2 or len(set(y))<2:return {}
     X=np.arcsinh(a[:,3:]/100)
-    scores=np.zeros((len(a),3))
+    models=[[0],[0,1],[0,2],[1],[3],[0,3],[0,1,3]]
+    scores=np.zeros((len(a),len(models)))
     folds=[]
     for yr in sorted(set(year)):
         test=year==yr
         train=~np.isin(group,group[test])
         if len(set(y[train]))<2:return {}
-        for j,cols in enumerate([[0],[0,1],[0,2]]):
+        for j,cols in enumerate(models):
             scores[test,j]=predict(X[train][:,cols],y[train],X[test][:,cols])
         folds.append([int(yr),int(sum(test)),int(sum(y[test])),*((scores[test]-y[test,None])**2).mean(axis=0).round(5).tolist()])
     loss=(scores-y[:,None])**2

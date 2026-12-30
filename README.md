@@ -2,9 +2,25 @@
 
 Retrospective research for the Mobile/Pensacola forecast area. [Open the explorer](https://red112482.github.io/MOB_FF_Research/) or extract the full repository and open index.html in a modern browser with DecompressionStream. Keep all sibling files and directories together. The optional Streets layer needs internet access. GitHub Pages uses the repository root on main.
 
+## Impact map
+
+Select an exact impact level and one product. The map starts at L3 and CREST unit flow with a 3 km radius and a 60-minute lookback. UTC year and month filters use the recorded LSR time. The map uses saved edits, then auto-filled labels, then provisional labels. Reviewed only excludes auto-filled and provisional rows.
+
+Each square shows the median of individual report peaks. The report radius controls the MRMS sample. The approximate map cell size only groups report locations, using the Explorer grid origin and scale. Click a square to review its reports. Repeated reports from a storm may dominate a cell. A blank cell gives no evidence about local susceptibility. Report-only samples cannot establish the minimum needed for an impact or the probability of flooding.
+
+## Computed P and signed Δ10
+
+[Viewer implementation](https://github.com/RED112482/mrms-cusf-viewer/blob/81e865a8617ca7dc033523981d09192a84ab816e/app.py#L7910). Use native CREST cells ten minutes apart before taking spatial statistics. Missing pairs stay missing. The Viewer resamples for display, so individual pixels may differ. For P only, multiply each raw field by 91.8 and clip to [0,2000]. Let C be the current clipped value, d its change, and f = min(C/200, 1).
+
+    low = 1500 expm1(0.001 d) / expm1(0.25)
+    high = 5000 expm1(0.007 d) / expm1(1.75)
+    P = clip((1-f) low + f high, 0, 5000)
+
+P is a score. Ordinary Δ10 uses the uncapped difference in cfs/smi. After refreshing crest-frames run `node build-p.cjs` with Node 22+. Rebuild the study with crest_study.py, then run `node check-p.cjs`. The study CSV now has separate unit and peak columns. The held-out Brier arrays follow this order — level, level + Δ10, level + Δ30, Δ10, P, level + P, level + Δ10 + P. Gains compare each subsequent entry with level alone.
+
 ## Click a report to review its radar history
 
-Click a report point on the Explorer or study-area map, or select a report in the list. The selected location is highlighted. The popup lists all twelve products together. The report menu and Previous/Next stay within the active selection, with reports at identical coordinates grouped together. Close the dialog to return to the map. Pre-archive reports still open with their text and label.
+Click a report point on the Explorer or study-area map, or select a report in the list. The selected location is highlighted. The popup lists all 14 metrics together. The report menu and Previous/Next stay within the active selection, with reports at identical coordinates grouped together. Close the dialog to return to the map. Pre-archive reports still open with their text and label.
 
 The default **60 min** window includes the hour leading up to the recorded LSR time, including the endpoint. Use **30 min** for a shorter interval or **LSR time** for the original single scheduled sample. Select a product row to see the first sampled maximum or a trend bar to inspect a specific grid. The slider follows the selected product. **At LSR** is the latest scheduled grid at or before the reference time, even if a shorter lookback excludes that grid. Blank values represent missing samples. The CSV in the popup exports every scheduled time for the selected window and radius. Extended replay opens the longer Explorer timeline.
 
@@ -34,7 +50,7 @@ The Explorer density map opens with extra regional context. Drag and wheel zoom 
 
 ## Cases by impact
 
-Open **Cases by impact**, choose a year and county, then use **Previous** and **Next**. Choose 1, 3 or 5 km to update the case and group summaries together. Use **View case metrics** from the Explorer, or **View case** from Impact review. **Review label** opens the same report for manual correction. Saved changes affect live comparisons. These labels describe documented impacts, not official hazard categories.
+Open **Cases by impact**, choose a year and county, then use **Previous** and **Next**. Choose 1, 3 or 5 km to update the case and group summaries together. Use **View case metrics** from the Explorer, or **View case** from Report Classifier Training. **Review label** opens the same report for manual correction. Saved changes affect live comparisons. These labels describe documented impacts, not official hazard categories.
 
 The case table opens the radar popup at the selected product. Lookback windows use archived samples stored alongside the application. Online access is required only for additional unbundled fields and times in the extended replay and optional street tiles. CREST unit streamflow uses cfs/smi.
 
@@ -94,8 +110,8 @@ curl -fsSLO https://www2.census.gov/geo/tiger/TIGER2023/PRIMARYROADS/tl_2023_us_
 Open **CREST study** for all reports with complete archive listings. Peak timing retains the two multi-product dates. Open grid replay transfers the study cursor and radius to the Explorer. Keep the full project directory together for offline use.
 
 - [Findings and limitations](crest/analysis.md) · [Per-report peak data](crest/paired-peaks.csv) · [Group statistics and held-out impact scores](crest/results.json)
-- Choose a date, report and radius. Click the aligned traces, use the slider or jump to a peak. The chart shows operational CREST maximum unit streamflow and both fixed-cell changes. A table tracks which grid cell supplies the maximum at each time. Export the series as CSV or print the selected case. The area is centered on the LSR. Directional offsets in a text location do not change its supplied coordinates.
-- The filters in the study summary only change the paired timing comparison. The report selector retains all cases. The exploratory impact test is fixed at 3 km and uses the committed provisional labels, independent of browser edits.
+- Choose a date, report and radius. Click the aligned traces, use the slider or jump to a peak. The chart shows operational CREST maximum unit streamflow, both fixed-cell changes and Computed P. A table tracks which grid cell supplies the maximum at each time. Export the series as CSV or print the selected case. The area is centered on the LSR. Directional offsets in a text location do not change its supplied coordinates.
+- The radius also updates the final-hour table. The signal and group selectors affect only paired timing. The report selector retains all cases. The exploratory impact test is fixed at 3 km and uses the committed provisional labels, independent of browser edits.
 
 ### Add a post-event case privately
 
@@ -222,13 +238,13 @@ Run /usr/bin/python3 spatial.py after embedding reports to regenerate the spatia
 
 [Window maxima CSV](window-maxima.csv) includes all 25 reports, 13 fields and three radii. Regenerate with `python windowmax.py` after rebuilding playback. Offsets are grid time minus LSR time. Negative indicates before the report. Repeated hourly grids count once, including a held grid valid before the first cursor time. Ties use the earliest native time and first maximum cell in row-major order at stored precision. All maxima are from sampled frames only. They are retrospective summaries and should be excluded from predictive inputs when they include future information.
 
-## Impact review and peak timing
+## Report Classifier Training and peak timing
 
-**Impact review** covers all 675 reports. Select **Start learning session** to prioritize pending disagreements and flagged wording. Select **Hide suggestions** for independent annotation. **Apply suggested levels to all unassigned** snapshots the current model or fallback suggestion for every unassigned ID across all filters. It enables training with these provisional labels. **Auto-filled** lists editable defaults. Save & next promotes one to a human review. **Remove auto-filled labels** preserves saved reviews. Uncheck **Train with auto-filled labels** to compare human-only suggestions without erasing defaults. Agreement with auto-filled labels cannot establish accuracy. Backups and CSVs distinguish the two sources. Human reviews take priority over defaults during import. The original rule suggestion is a fallback. Accepting a suggestion still requires Save. A saved label or a revert updates the model immediately. Back up training JSON under **How the assistant learns**. Import merges missing IDs only, using the same report catalog. The CSV includes rule labels, reviewed levels, model suggestions and supporting IDs.
+**Report Classifier Training** covers all 675 reports. Select **Start learning session** to prioritize pending disagreements and flagged wording. Select **Hide suggestions** for independent annotation. **Apply suggested levels to all unassigned** snapshots the current model or fallback suggestion for every unassigned ID across all filters. It enables training with these provisional labels. **Auto-filled** lists editable defaults. Save & next promotes one to a human review. **Remove auto-filled labels** preserves saved reviews. Uncheck **Train with auto-filled labels** to compare human-only suggestions without erasing defaults. Agreement with auto-filled labels cannot establish accuracy. Backups and CSVs distinguish the two sources. Human reviews take priority over defaults during import. The original rule suggestion is a fallback. Accepting a suggestion still requires Save. A saved label or a revert updates the model immediately. Back up training JSON under **How the assistant learns**. Import merges missing IDs only, using the same report catalog. The CSV includes rule labels, reviewed levels, model suggestions and supporting IDs.
 
 The learner uses single words and adjacent word pairs weighted by log term frequency and smoothed inverse document frequency across the remark corpus. The current ID is excluded. Up to five reviewed neighbors with cosine similarity ≥0.12 vote with squared similarity weights. Suggestions require two represented training classes, two matching neighbors, top similarity ≥0.20 and a leading vote over 1.2 times the runner-up. These are experimental defaults. Similarity is not a confidence probability. Repeated reports can inflate similarity. Accuracy has not been established. Run `node test-learning.cjs` to check update and abstention behavior.
 
-**Impact review** hides the MRMS plots. Use the expandable evidence panel to inspect the matched text, enter notes and save. Browser storage is local to a site and browser profile. Export reviews before switching devices or clearing site data. Independent reviewers should use separate profiles, compare exports by ID and resolve disagreements. The Explorer and Peak timing tabs use saved overrides. Committed CSVs always use the provisional rules.
+**Report Classifier Training** hides the MRMS plots. Use the expandable evidence panel to inspect the matched text, enter notes and save. Browser storage is local to a site and browser profile. Export reviews before switching devices or clearing site data. Independent reviewers should use separate profiles, compare exports by ID and resolve disagreements. The Explorer and Peak timing tabs use saved overrides. Committed CSVs always use the provisional rules.
 
 [Report labels](impact-labels.csv) retain original text, matched wording and flags. The ordinal categories represent the highest cue detected. Level 0 means insufficient detail, not an absence of flooding. Level 1 indicates inundation. Level 2 covers deep water on roads, loss of access, vehicle impacts and evacuations. Level 3 covers damage or water entering buildings. Level 4 covers explicit rescue or entrapment cues. These are exploratory rule matches. Depth, negation, agency names, corrections and ambiguous mPING responses merit manual review. A lower label does not certify a minor hazard.
 
