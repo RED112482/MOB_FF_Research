@@ -28,7 +28,7 @@
  const month=add('imMonth','UTC month',[['','All'],...'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ').map((n,i)=>[i+1,n])])
  const distances=a=>a.map(n=>[n,n+' km'])
  const radius=add('imRadius','Report radius',distances([1,3,5]),3)
- const windowMin=add('imMin','Lookback',[[60,'60 min'],[30,'30 min'],[0,'LSR time']])
+ const windowMin=add('imMin','Lookback',[[180,'3 hours'],[120,'2 hours'],[60,'1 hour'],[30,'30 min'],[0,'LSR time']])
  const size=add('imSize','Map cell',distances([5,10,20,40]),10)
  const source=add('imSource','Labels',[[0,'All current labels'],[1,'Reviewed only']])
  let map,layer
@@ -64,7 +64,7 @@
    groups.get(id).rows.push({r,v:s.values[0],s})
   }
   $('imInfo').textContent=fields[k]+' ('+unit+') · '+n+' of '+total+' matching reports mapped · '+partial+' with time gaps · '+groups.size+' cells · '+(source.value==='0'?'Includes provisional and auto-filled labels':'Reviewed labels')
-  const csv=[['id','UTC','impact','source','field','unit','radiusKm','lookback','peak','minutesBefore','valid','scheduled','cellKm','south','west','median','n','days','min','max']]
+  const csv=[['id','UTC','impact','source','field','unit','radiusKm','lookback','peak','minutesBefore','valid','scheduled','cellKm','south','west','median','n','days','min','max',...reviewHour.columns]]
   for(const {x,y,rows} of groups.values()){
    rows.sort((a,b)=>a.v-b.v)
    const m=rows.length,v=(rows[m>>1].v+rows[(m-1)>>1].v)/2,days=new Set(rows.map(a=>a.r.time.slice(0,10))).size
@@ -72,7 +72,7 @@
    const box=L.rectangle([[south,west],[south+d/111.2,west+d/95.32]],{color:'#e3f4ff',weight:1,dashArray:m===1?'3 3':null,fillColor:shade(v,scale),fillOpacity:1}).addTo(layer)
    box.bindTooltip('<b>'+v.toFixed(2)+' '+unit+'</b><br>'+m+' reports · '+days+' UTC days<br>Range '+rows[0].v+' – '+rows.at(-1).v)
    box.on('click',()=>reviewHour.open(rows[0].r,rows.map(a=>a.r),{key:k,km,mins}))
-   for(const {r,v:peak,s} of rows)csv.push([r.id,r.time,lev.value,impactStatus(r.id),k,unit,km,mins,peak,s.max[0],s.n,s.rows.length,d,south,west,v,m,days,rows[0].v,rows.at(-1).v])
+   for(const {r,v:peak,s} of rows)csv.push([r.id,r.time,lev.value,impactStatus(r.id),k,unit,km,mins,peak,s.max[0],s.n,s.rows.length,d,south,west,v,m,days,rows[0].v,rows.at(-1).v,...reviewHour.hourValues(s)])
   }
   $('imExport').onclick=()=>downloadRows(csv,'MOB-L'+lev.value+'-'+k+'.csv')
  }

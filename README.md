@@ -4,7 +4,7 @@ Retrospective research for the Mobile/Pensacola forecast area. [Open the explore
 
 ## Impact map
 
-Select an exact impact level and one product. The map starts at L3 and CREST unit flow with a 3 km radius and a 60-minute lookback. UTC year and month filters use the recorded LSR time. The map uses saved edits, then auto-filled labels, then provisional labels. Reviewed only excludes auto-filled and provisional rows.
+Select an exact impact level and one product. The map starts at L3 and CREST unit flow with a 3 km radius and a three-hour lookback. UTC year and month filters use the recorded LSR time. The map uses saved edits, then auto-filled labels, then provisional labels. Reviewed only excludes auto-filled and provisional rows.
 
 Each square shows the median of individual report peaks. The report radius controls the MRMS sample. The approximate map cell size only groups report locations, using the Explorer grid origin and scale. Click a square to review its reports. Repeated reports from a storm may dominate a cell. A blank cell gives no evidence about local susceptibility. Report-only samples cannot establish the minimum needed for an impact or the probability of flooding.
 
@@ -22,15 +22,17 @@ P is a score. Ordinary Δ10 uses the uncapped difference in cfs/smi. After refre
 
 Click a report point on the Explorer or study-area map, or select a report in the list. The selected location is highlighted. The popup lists all 14 metrics together. The report menu and Previous/Next stay within the active selection, with reports at identical coordinates grouped together. Close the dialog to return to the map. Pre-archive reports still open with their text and label.
 
-The default **60 min** window includes the hour leading up to the recorded LSR time, including the endpoint. Use **30 min** for a shorter interval or **LSR time** for the original single scheduled sample. Select a product row to see the first sampled maximum or a trend bar to inspect a specific grid. The slider follows the selected product. **At LSR** is the latest scheduled grid at or before the reference time, even if a shorter lookback excludes that grid. Blank values represent missing samples. The CSV in the popup exports every scheduled time for the selected window and radius. Extended replay opens the longer Explorer timeline.
+The default **3 hours** covers the 180 minutes through the recorded LSR time, including both endpoints. Choose **2 hours**, **1 hour**, **30 min** or **LSR time** for the original single scheduled sample. Select a product row to see the first sampled maximum or a trend bar to inspect a specific grid. The slider follows the selected product. **At LSR** is the latest scheduled grid at or before the reference time, even if a shorter lookback excludes that grid. Blank values represent missing samples. The CSV in the popup exports every scheduled time for the selected window and radius. Extended replay opens the longer Explorer timeline.
 
 Cases by impact, study-area distributions, severity comparisons and their exports use the selected window. The primary statistic is the largest grid-cell value inside the selected circle across sampled times. The P90 option takes the highest spatial 90th percentile across the same times, independently. Times can differ between products and between the two statistics. Tied peaks use the earliest valid sample. Flat series have no distinct peak. A missing grid is skipped, not replaced by zero. The summaries use reports with at least one valid sample for that product. Review usable versus expected counts for gaps.
 
 This is a sampled maximum. Sampling follows the existing 10-minute UTC replay clock plus the latest product grid at the LSR, deduplicated by native time. Products updated every two minutes can peak between samples. The 3 h and 6 h radar QPE products use hourly timestamps and may contribute only one observation. Their accumulation periods can extend before the analysis window. No grid valid after the LSR is used. Grid valid time is not the time it reached the forecast office.
 
-A one-hour lookback is a research choice, not an estimated reporting delay. Compare the peak with the LSR-time value, verify onset independently where possible and consider longer delays in the extended replay. Retrospective maxima involve multiple opportunities to find extreme values. This selection does not prove causation or establish warning lead time. The separate CREST study and rise analysis keep their original windows.
+A three-hour lookback is exploratory. It does not estimate a report delay. Compare the peak with the LSR-time value, verify onset independently where possible and consider longer delays in the extended replay. Retrospective maxima involve multiple opportunities to find extreme values. This selection does not prove causation or establish warning lead time. The CREST threshold and sustained-rise comparisons allow 1, 2, 3 or 6 hours. The dedicated full-window study and fixed model landmarks are unchanged.
 
-To rebuild the first-hour data, keep the existing crest-frames directory and case-data.js. Run the following from the repository root. Allow disk space for regional NOAA caches. Repeat the first command for transient failures.
+At two or three hours the popup shows independent hourly maxima. Click a value to load its first peak grid. Hour 1 includes ages 0–60 minutes, hour 2 covers >60–120 and hour 3 covers >120–180. Each timestamp belongs to one interval. The CSV summaries include each full selected hour’s maximum, age, usable count and scheduled count. Cases by impact compares the selected peak statistic against the final hour using reports with all scheduled grids usable. A tie in the final hour does not count as an increase.
+
+The Three-hour MRMS backfill workflow uses extend_hours.py to reuse existing samples and retrieve missing older frames. For a local incremental rebuild run extend_hours.py, extend_hours.py --merge, then verify_hour.py with system Python. Verify that all chunks are present before publishing. To rebuild the three-hour data from scratch, keep the existing crest-frames directory and case-data.js. Run the following from the repository root. Allow disk space for regional NOAA caches. Repeat the first command for transient failures.
 
 ```sh
 /usr/bin/python3 hour_build.py --download --workers 4
@@ -117,7 +119,7 @@ Open **CREST study** for all reports with complete archive listings. Peak timing
 
 - [Findings and limitations](crest/analysis.md) · [Per-report peak data](crest/paired-peaks.csv) · [Group statistics and held-out impact scores](crest/results.json)
 - Choose a date, report and radius. Click the aligned traces, use the slider or jump to a peak. The chart shows operational CREST maximum unit streamflow, both fixed-cell changes and Computed P. A table tracks which grid cell supplies the maximum at each time. Export the series as CSV or print the selected case. The area is centered on the LSR. Directional offsets in a text location do not change its supplied coordinates.
-- The radius also updates the final-hour table. The signal and group selectors affect only paired timing. The report selector retains all cases. The exploratory impact test is fixed at 3 km and uses the committed provisional labels, independent of browser edits.
+- The radius also updates the pre-report impact table. The signal and group selectors affect only paired timing. The report selector retains all cases. The exploratory impact test is fixed at 3 km and uses the committed provisional labels, independent of browser edits.
 
 ### Add a post-event case privately
 

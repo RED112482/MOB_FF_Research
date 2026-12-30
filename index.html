@@ -152,7 +152,7 @@ b,a,small{color:var(--teal)}small{font-size:12px}p{color:#d5e0ed}h3{font-size:17
 <label>County <select id="caseCounty"><option value="">All counties</option></select></label>
 <label>Impact <select id="caseLevel"><option value="">All levels</option></select></label>
 <label>Labels <select id="caseSource"><option value="">All sources</option><option>Reviewed</option><option>Auto-filled</option><option>Provisional</option></select></label>
-<label>Window <select id="caseWindow"><option value="60">Prior 60 min + LSR</option><option value="30">Prior 30 min + LSR</option><option value="0">LSR time only</option></select></label>
+<label>Window <select id="caseWindow"><option value="180">Prior 3 h + LSR</option><option value="120">Prior 2 h + LSR</option><option value="60">Prior 1 h + LSR</option><option value="30">Prior 30 min + LSR</option><option value="0">LSR time only</option></select></label>
 <label>Radius <select id="caseKm"><option value="1">1 km</option><option value="3" selected>3 km</option><option value="5">5 km</option></select></label>
 <label><input type="checkbox" id="caseAvailable">With MRMS only</label>
 <button id="caseReset">Reset</button>
@@ -213,6 +213,7 @@ b,a,small{color:var(--teal)}small{font-size:12px}p{color:#d5e0ed}h3{font-size:17
 <button id="caseExport">Export filtered cases</button>
 </div>
 <small id="caseBasis"></small>
+<div id="delayCount" style="color:#8eeadd;margin:8px 0"></div>
 <div class="scroll" id="caseComparison"></div>
 <details id="matrixPanel"><summary>All products by severity</summary>
 <small>Each cell shows the median and number of usable reports at that level. Select a product to see the full breakdown above. These are the current filtered cases.</small>
@@ -321,7 +322,7 @@ b,a,small{color:var(--teal)}small{font-size:12px}p{color:#d5e0ed}h3{font-size:17
 <p>Compare the first 10-minute grid meeting each threshold through the LSR valid time. Earlier signals may offer time to investigate. Actual warning lead time and false alarms require separate verification.</p>
 <div class="flex" id="riseFilters">
 <label>Radius <select id="riseRadius"><option>1</option><option selected>3</option><option>5</option></select> km</label>
-<label>Look back <select id="riseHours"><option>1</option><option selected>3</option><option>6</option></select> h</label>
+<label>Look back <select id="riseHours"><option>1</option><option>2</option><option selected>3</option><option>6</option></select> h</label>
 <select id="riseArea" aria-label="Report area"><option value="">All areas</option></select>
 <select id="riseClass" aria-label="Provisional impact"><option value="">All provisional impacts</option><option value="0">Unclear</option><option value="1">Inundation</option><option value="2">Road hazard</option><option value="3">Damage / building</option><option value="4">Life safety</option></select>
 <label><input type="checkbox" id="riseFlash" checked> Flash flood only</label>
@@ -365,12 +366,12 @@ b,a,small{color:var(--teal)}small{font-size:12px}p{color:#d5e0ed}h3{font-size:17
 <hr><div class="flex"><b>Full-window research and case review</b><label>Radius <select id="cRadius"><option value="1">1 km</option><option value="3" selected>3 km</option><option value="5">5 km</option></select></label>
 </div>
 <p class="minor">Separate from the threshold test above. These views use their own filters.</p>
-<details><summary>Peak timing and final-hour impact summaries</summary><div class="flex"><label>Signal <select id="cLag"><option value="10">Δ10 min</option><option value="30">Δ30 min</option><option value="P">Computed P</option></select></label>
+<details><summary>Peak timing and pre-report impact summaries</summary><div class="flex"><label>Signal <select id="cLag"><option value="10">Δ10 min</option><option value="30">Δ30 min</option><option value="P">Computed P</option></select></label>
 <label>Study group <select id="cGroup"><option value="all">All paired reports</option><option value="flash">Flash Flood only</option><option value="interior">Exclude edge peaks and timing flags</option></select></label>
 <a href="crest/paired-peaks.csv" download>Download peak data</a>
 </div>
-<div id="pCohort"></div>
-<details><summary>How Computed P works</summary><p>The Viewer score blends two growth curves using the current CREST level and its 10-minute change at each grid point. P ranges from 0 to 5,000. It is an index, not a probability. A maximum at the cap may repeat. The signed Δ10 uses uncapped cfs/smi. The table below uses the final hour. Peak timing and case plots use complete six-hour pre-report and one-hour post-report windows.</p></details>
+<label>Impact summary lookback <select id="cohortWindow"><option value="180">3 hours</option><option value="120">2 hours</option><option value="60">1 hour</option></select></label><div id="pCohort"></div>
+<details><summary>How Computed P works</summary><p>The Viewer score blends two growth curves using the current CREST level and its 10-minute change at each grid point. P ranges from 0 to 5,000. It is an index, not a probability. A maximum at the cap may repeat. The signed Δ10 uses uncapped cfs/smi. The impact table uses the selected lookback through LSR time. Peak timing and case plots use complete six-hour pre-report and one-hour post-report windows.</p></details>
 <div id="cCounts"  class="cards"></div><div id="cText"></div>
 </details><details><summary>Impact test · Does Computed P or Δ10 improve on CREST level?</summary>
 <p>Among reports with classifiable remarks, compare how well the models distinguish provisional damage or life-safety labels from other reported impacts. Inputs use the last grid valid at least 30 minutes before the report. The 3 km test is fixed across the selectors above.</p>
@@ -582,14 +583,14 @@ function renderSnapshot(r){
  panel.append(note)
 }
 function saveSnapshots(){
- const a=[['id','reportUTC','place','field','gridUTC','ageMinutes','radiusKm','unit','max','p90','validCells','totalCells','lookbackMin','peakMax','peakMaxUTC','peakP90','peakP90UTC','usable','expected']]
+ const a=[['id','reportUTC','place','field','gridUTC','ageMinutes','radiusKm','unit','max','p90','validCells','totalCells','lookbackMin','peakMax','peakMaxUTC','peakP90','peakP90UTC','usable','expected',...reviewHour.columns]]
  for(const r of list)for(const [key,s] of Object.entries(r.snapshot||{})){
   const m=reviewHour.summary(r,key,rad,explorerMinutes)
-  a.push([r.id,r.time,r.place,key,s.utc,s.age,rad,s.unit,...s.values[rad].map(x=>x??''),explorerMinutes,m.values[0]??'',m.max?reviewHour.iso(r,m.max[0]):'',m.values[1]??'',m.p90?reviewHour.iso(r,m.p90[0]):'',m.n,m.rows.length])
+  a.push([r.id,r.time,r.place,key,s.utc,s.age,rad,s.unit,...s.values[rad].map(x=>x??''),explorerMinutes,m.values[0]??'',m.max?reviewHour.iso(r,m.max[0]):'',m.values[1]??'',m.p90?reviewHour.iso(r,m.p90[0]):'',m.n,m.rows.length,...reviewHour.hourValues(m)])
  }
  downloadRows(a,'MOB-MRMS-snapshots.csv')
 }
-let explorerMinutes=60
+let explorerMinutes=180
 function reviewExplorer(r,rows,key='usf'){
  reviewHour.open(r,rows,{key,km:rad,mins:explorerMinutes,update:(km,m)=>{rad=km;explorerMinutes=m;renderSnapshot(chosen)},mark:item=>{focused=false;show(item)},explorer:true})
 }
@@ -1146,7 +1147,7 @@ el('startTime').onclick=()=>go(0)
 <script src="research.js"></script>
 <script src="area.js"></script>
 <style>
-#radarReview{color:#e9f3ff;background:#0b1524;border:1px solid #395069;border-radius:16px;padding:18px;width:min(1190px,96vw);max-width:none;max-height:94dvh;overflow:auto;margin:auto;box-shadow:0 12px 50px #0009;font-size:13px}
+#radarReview{color:#e9f3ff;background:#0b1524;border:1px solid #395069;border-radius:16px;padding:18px;width:min(1320px,97vw);max-width:none;max-height:94dvh;overflow:auto;margin:auto;box-shadow:0 12px 50px #0009;font-size:13px}
 #radarReview::backdrop{background:#020a13ab}
 #radarReview h2{font-size:19px;margin:0 0 4px}
 #radarReview small,#quickHint{display:block;color:#afc7de;line-height:1.5}
@@ -1164,7 +1165,7 @@ el('startTime').onclick=()=>go(0)
 #quickTitle,#quickField,#quickTop{color:#8bf3dd;font-weight:600}
 #quickField{font-size:15px}
 #quickTable{border-collapse:collapse;width:100%;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap;font-size:12px}
-#quickTable td,#quickTable th{padding:7px 5px;border-bottom:1px solid #25354b}
+#quickTable td,#quickTable th{padding:7px 3px;border-bottom:1px solid #25354b}
 #quickTable th{color:#b2c7dc;font-weight:500}
 #quickTable td:first-child,#quickTable th:first-child{text-align:left}
 #quickTable tr[tabindex]{cursor:pointer}
@@ -1172,8 +1173,11 @@ el('startTime').onclick=()=>go(0)
 #quickTable td:nth-child(3){color:#89efdd;font-weight:600}
 #quickTable .gap{color:#ffbd69}
 #quickProbe{min-height:20px}
-#quickTable .tiny{display:flex;gap:2px;align-items:end;height:20px;min-width:58px}
-#quickTable .tiny i{flex:1;min-width:3px;border:1px solid #a7bcda6b}
+#quickTable .hourJump{font:inherit;color:#bed6ed;padding:2px 4px;background:#192c42;border:1px solid transparent;border-radius:4px}
+#quickTable .hourJump.winner{color:#81f7de;border-color:#44877e}
+#quickTable .hourJump:hover{background:#325575}
+#quickTable .tiny{display:flex;gap:1px;align-items:end;height:20px;min-width:58px}
+#quickTable .tiny i{flex:1;min-width:2px;border:1px solid #a7bcda6b}
 #quickTable .tiny i.here{outline:1px solid #81f7de}
 #quickButtons{justify-content:space-between}
 @media(max-width:940px){#quickGrid{grid-template-columns:1fr}#quickGrid article:first-child{max-width:500px;margin:auto;width:100%}#radarReview{padding:10px}}
@@ -1198,11 +1202,11 @@ el('startTime').onclick=()=>go(0)
 </article>
 <article>
 <div class="flex" id="quickButtons">
-<label>Lookback <select id="quickWindow"><option value="60">60 min</option><option value="30">30 min</option><option value="0">LSR time</option></select></label>
+<label>Lookback <select id="quickWindow"><option value="180">3 hours</option><option value="120">2 hours</option><option value="60">1 hour</option><option value="30">30 min</option><option value="0">LSR time</option></select></label>
 <label>Radius <select id="quickRadius"><option value="1">1 km</option><option value="3">3 km</option><option value="5">5 km</option></select></label>
 <button id="quickExport">CSV</button>
 </div>
-<div class="scroll"><table id="quickTable"><thead><tr><th>Product</th><th>Trend</th><th>Peak</th><th>At LSR</th><th>Peak UTC</th><th>Before</th><th>Grids</th></tr></thead><tbody></tbody></table></div>
+<div class="scroll"><table id="quickTable"><thead><tr><th>Product</th><th>Trend</th><th>Peak</th><th data-hour="3">2–3 h</th><th data-hour="2">1–2 h</th><th data-hour="1">0–1 h</th><th>At LSR</th><th>Peak UTC</th><th>Before</th><th>Grids</th></tr></thead><tbody></tbody></table></div>
 <small id="quickHint"></small>
 </article>
 </div>
@@ -1210,14 +1214,14 @@ el('startTime').onclick=()=>go(0)
 <div class="flex"><button id="quickFull" class="primary">Extended replay</button><button id="quickReview">Review label</button><small>Recorded LSR time may differ from flood onset. Peak timing alone cannot establish cause.</small></div>
 </dialog>
 
-<script src="hour-data.js"></script>
-<script src="quick.js"></script>
-<script src="p-data.js"></script><script src="join-p.js"></script><script src="impact-map.js"></script>
-<script src="cases.js"></script>
+<script src="hour-data.js?v=180"></script>
+<script src="quick.js?v=180"></script>
+<script src="p-data.js"></script><script src="join-p.js?v=180"></script><script src="impact-map.js?v=180"></script>
+<script src="cases.js?v=180"></script>
 <script src="crest/study.js"></script>
-<script src="crest-ui.js"></script>
-<script src="rise-data.js"></script>
-<script src="rise-ui.js"></script>
+<script src="crest-ui.js?v=180"></script>
+<script src="rise-data.js?v=180"></script>
+<script src="rise-ui.js?v=180"></script>
 <script>
 if(!window.effectiveImpact){document.getElementById('tabs').hidden=true;impactFilter.hidden=true}
 draw()

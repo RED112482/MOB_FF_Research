@@ -10,21 +10,23 @@ const colors=['#74ece0','#ffbf70','#bc9eff','#a6ee66']
 const table=(h,rows)=>'<table><thead><tr>'+h.map(x=>'<th>'+x+'</th>').join('')+'</tr></thead><tbody>'+rows.map(row=>'<tr>'+row.map(x=>'<td>'+x+'</td>').join('')+'</tr>').join('')+'</tbody></table>'
 let record,caseId,series,rad=3,cursor,local
 function cohort(){
- const rows=[['id','UTC','level','status','radiusKm','field','unit','peak','firstMinutesBefore','valid','scheduled']]
+ const mins=+$('cohortWindow').value
+ const rows=[['id','UTC','level','status','radiusKm','field','unit','peak','firstMinutesBefore','valid','scheduled','lookbackMin',...reviewHour.columns]]
  const groups=Array.from({length:6},()=>[])
  for(const r of D){
   const level=+effectiveImpact(r.id)
   const pair=['usf','rise10','computed'].map(k=>{
-   const s=reviewHour.summary(r,k,rad,60)
-   rows.push([r.id,r.time,level,impactStatus(r.id),rad,k,k==='computed'?'P':'cfs/smi',s.values[0]??'',s.max?.[0]??'',s.n,s.rows.length])
+   const s=reviewHour.summary(r,k,rad,mins)
+   rows.push([r.id,r.time,level,impactStatus(r.id),rad,k,k==='computed'?'P':'cfs/smi',s.values[0]??'',s.max?.[0]??'',s.n,s.rows.length,mins,...reviewHour.hourValues(s)])
    return s
   })
   if(pair.every(s=>s.n)){groups[level].push(pair);groups[5].push(pair)}
  }
  const median=a=>{a.sort((a,b)=>a-b);return a.length?fmt((a[a.length>>1]+a[(a.length-1)>>1])/2):'—'}
- $('pCohort').innerHTML='<h3>Final hour · All reports by current label</h3><p>'+groups[5].length+' of '+D.length+' reports have all three metrics at '+rad+' km. Medians use each product’s own peak. Includes provisional and auto-filled labels. Only the radius selector applies here.</p>'+table(['Impact','Reports','Time gaps','CREST (cfs/smi)','Δ10 (cfs/smi)','Computed P','P at cap'],groups.map((a,i)=>[i===5?'All':'L'+i,a.length,a.filter(pair=>pair.some(s=>s.n<s.rows.length)).length,...[0,1,2].map(j=>median(a.map(pair=>pair[j].values[0]))),a.filter(pair=>pair[2].values[0]===5000).length]))+'<button id="pExport">All reports CSV · Includes missing data</button>'
- $('pExport').onclick=()=>downloadRows(rows,'MOB-final-hour-'+rad+'km.csv')
+ $('pCohort').innerHTML='<h3>Prior '+mins/60+' h · All reports by current label</h3><p>'+groups[5].length+' of '+D.length+' reports have all three metrics at '+rad+' km. Medians use each product’s own peak. Includes provisional and auto-filled labels. Uses the selected radius and impact summary lookback.</p>'+table(['Impact','Reports','Time gaps','CREST (cfs/smi)','Δ10 (cfs/smi)','Computed P','P at cap'],groups.map((a,i)=>[i===5?'All':'L'+i,a.length,a.filter(pair=>pair.some(s=>s.n<s.rows.length)).length,...[0,1,2].map(j=>median(a.map(pair=>pair[j].values[0]))),a.filter(pair=>pair[2].values[0]===5000).length]))+'<button id="pExport">All reports CSV · Includes missing data</button>'
+ $('pExport').onclick=()=>downloadRows(rows,'MOB-'+mins+'min-'+rad+'km.csv')
 }
+$('cohortWindow').onchange=cohort
 window.refreshCohort=cohort
 function summary(){
  rad=+$('cRadius').value

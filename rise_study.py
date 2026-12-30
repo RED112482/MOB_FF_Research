@@ -99,7 +99,7 @@ def build(pilot=False):
             reference=np.array(study['radii'][str(km)]['values'])[:,0]
             assert np.allclose(reference,a.max(axis=1),atol=.0051,rtol=0),id
             tabs[km]={}
-            for hours in (1,3,6):
+            for hours in (1,2,3,6):
                 results=describe(a,offset,hours)
                 tabs[km][hours]=results
                 for k,row in enumerate(results,1):

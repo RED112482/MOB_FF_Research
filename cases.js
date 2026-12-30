@@ -94,6 +94,20 @@ function quantile(sorted,p){
 function compareCases(){
  matrix()
  const k=$('caseField').value,j=$('caseStatistic').selectedIndex,mode=$('caseGroup').selectedIndex
+ const delay=$('delayCount')
+ delay.hidden=minutes()<=60
+ if(!delay.hidden){
+  let complete=0,higher=0
+  for(const r of all){
+   const full=details(r,k)
+   if(!full.n||full.n!==full.rows.length)continue
+   const recent=reviewHour.summary(r,k,radius(),60)
+   if(!recent.n)continue
+   complete++
+   if(full.values[j]>recent.values[j])higher++
+  }
+  delay.textContent=complete?higher+' of '+complete+' reports with complete sampling ('+Math.round(100*higher/complete)+'%) had a higher '+fields[k]+' value before the final hour.':'No complete windows for comparison.'
+ }
  const groups=new Map()
  if(!mode)names.forEach((_,i)=>groups.set(i,[]))
  for(const r of all){
@@ -133,10 +147,10 @@ function matrix(){
  }))
 }
 function exportRows(rows){
- const data=[['id','reportUTC','county','urbanArea2020','place','lat','lon','type','level','impact','labelSource','remark','radiusKm','product','unit','maxGridUTC','maxAgeMin','maximum','p90','validCellsAtMax','totalCells','coverage','studyArea','lookbackMin','p90GridUTC','p90AgeMin','usableGrids','scheduledGrids','atLSRMax','atLSRP90','maxTies']]
+ const data=[['id','reportUTC','county','urbanArea2020','place','lat','lon','type','level','impact','labelSource','remark','radiusKm','product','unit','maxGridUTC','maxAgeMin','maximum','p90','validCellsAtMax','totalCells','coverage','studyArea','lookbackMin','p90GridUTC','p90AgeMin','usableGrids','scheduledGrids','atLSRMax','atLSRP90','maxTies',...reviewHour.columns]]
  for(const r of rows)for(const [k,name] of Object.entries(fields)){
   const s=details(r,k),v=s.values
-  data.push([r.id,r.time,r.county,urban(r),r.place,r.y,r.x,r.type,label(r.id),names[label(r.id)],source(r.id),r.note,radius(),name,unit(k),s.max?reviewHour.iso(r,s.max[0]):'',s.max?.[0]??'',v?.[0]??'',v?.[1]??'',v?.[2]??'',r.snapshot?v[3]:'',r.coverage,studyArea.title,minutes(),s.p90?reviewHour.iso(r,s.p90[0]):'',s.p90?.[0]??'',s.n,s.rows.length,s.last?.[s.c]??'',s.last?.[s.c+1]??'',s.ties])
+  data.push([r.id,r.time,r.county,urban(r),r.place,r.y,r.x,r.type,label(r.id),names[label(r.id)],source(r.id),r.note,radius(),name,unit(k),s.max?reviewHour.iso(r,s.max[0]):'',s.max?.[0]??'',v?.[0]??'',v?.[1]??'',v?.[2]??'',r.snapshot?v[3]:'',r.coverage,studyArea.title,minutes(),s.p90?reviewHour.iso(r,s.p90[0]):'',s.p90?.[0]??'',s.n,s.rows.length,s.last?.[s.c]??'',s.last?.[s.c+1]??'',s.ties,...reviewHour.hourValues(s)])
  }
  downloadRows(data,'MOB-impacts-'+radius()+'km-'+(rows.length===1?rows[0].id:'selection')+'.csv')
 }
@@ -187,7 +201,7 @@ studyArea.connect(render,r=>openCase(r),()=>reset(true))
 function reset(keepRadius=false){
  for(const key of ['caseYear','caseCounty','caseLevel','caseSource'])$(key).value=''
  $('caseAvailable').checked=false
- if(!keepRadius){$('caseKm').value='3';$('caseWindow').value='60'}
+ if(!keepRadius){$('caseKm').value='3';$('caseWindow').value='180'}
 }
 $('casePrev').onclick=()=>pick(all[all.indexOf(current)-1])
 $('caseNext').onclick=()=>pick(all[all.indexOf(current)+1])

@@ -10,8 +10,20 @@ const reviewHour=(()=>{
   const best=j=>usable.reduce((b,a)=>!b||a[c+j]>b[c+j]?a:b,null)
   const max=best(0),p90=best(1),last=frames.at(-1)
   const ties=usable.filter(v=>v[c]===max?.[c]).length
-  return {rows,c,max,p90,last,n:usable.length,ties,values:[max?.[c]??null,p90?.[c+1]??null,max?.[c+2]??0,r.snapshot?.[k]?.values[km]?.[3]??0]}
+  return {rows,c,max,p90,last,mins:+mins,n:usable.length,ties,values:[max?.[c]??null,p90?.[c+1]??null,max?.[c+2]??0,r.snapshot?.[k]?.values[km]?.[3]??0]}
  }
+ // Boundary samples belong to the more recent hour, including the LSR endpoint.
+ function bins(s){
+  if(s.hours)return s.hours
+  return s.hours=[1,2,3].map(h=>{
+   const rows=s.mins>=60*h?s.rows.filter(a=>a[0]<=60*h&&(h===1||a[0]>60*(h-1))):[]
+   const good=rows.filter(a=>a[s.c]!=null)
+   const peak=good.reduce((b,a)=>!b||a[s.c]>b[s.c]?a:b,null)
+   return {peak,valid:good.length,total:rows.length}
+  })
+ }
+ const columns=[1,2,3].flatMap(h=>['Max','MinutesBefore','Valid','Scheduled'].map(v=>'hour'+h+v))
+ const hourValues=s=>bins(s).flatMap(b=>[b.peak?.[s.c]??'',b.peak?.[0]??'',b.valid,b.total])
  const cache=new Map()
  window.registerHour=(key,records)=>cache.set(key,records)
  const loading=new Map()
@@ -20,7 +32,7 @@ const reviewHour=(()=>{
   if(!cache.has(key)&&!loading.has(key)){
    loading.set(key,new Promise((resolve,reject)=>{
     const script=document.createElement('script')
-    script.src='hour-frames/'+key+'.js'
+    script.src='hour-frames/'+key+'.js?v=180'
     script.onload=()=>{loading.delete(key);resolve()}
     script.onerror=()=>{loading.delete(key);reject(Error('Review tile file unavailable'))}
     document.head.append(script)
@@ -44,7 +56,7 @@ const reviewHour=(()=>{
   reports=rows.slice()
   if(!reports.includes(item))reports.unshift(item)
   km=options.km||3
-  mins=options.mins??60
+  mins=options.mins??180
   key=options.key||'usf'
   $('quickRadius').value=km
   $('quickWindow').value=mins
@@ -81,12 +93,13 @@ const reviewHour=(()=>{
   scrub.max=Math.max(0,s.rows.length-1);scrub.value=selected;scrub.disabled=s.rows.length<2
   $('quickPeak').disabled=!s.max
   $('quickLatest').disabled=!s.rows.length
-  $('quickHint').textContent='Choose a row for its peak grid. '+(mins?'Peak = highest sampled circle maximum in the '+mins+' minutes through LSR time. ':'LSR time uses the latest scheduled grid. ')+'At LSR uses the latest scheduled grid at or before the report. Sampling every 10 min plus the LSR, hourly for 3 h and 6 h QPE. Amber counts show gaps. * First of tied peaks. Flat = no variation in usable grids.'
+  $('quickHint').textContent=(mins>=120?'Click an hourly max to view its grid. Teal outlines mark the overall high. Exact hour boundaries count in the more recent hour. † Partial hour. ':'Choose a row for its peak grid. ')+(mins?'Peak = highest sampled circle maximum in the '+mins+' minutes through LSR time. ':'LSR time uses the latest scheduled grid. ')+'At LSR uses the latest scheduled grid at or before the report. Sampling every 10 min plus the LSR, hourly for 3 h and 6 h QPE. Amber counts show gaps. * First of tied peaks. Flat = no variation in usable grids.'
   table();paint()
  }
  function table(){
   const body=$('quickTable').tBodies[0]
   body.replaceChildren()
+  $('quickTable').querySelectorAll('[data-hour]').forEach(th=>th.hidden=mins<120||+th.dataset.hour*60>mins)
   for(const [k,title] of Object.entries(fields)){
    const s=info(k),a=s.max,c=s.c,tr=body.insertRow()
    tr.className=k===key?'active':''
@@ -107,6 +120,18 @@ const reviewHour=(()=>{
    })
    tr.insertCell().append(tiny)
    tr.insertCell().textContent=val(a?.[c])
+   if(mins>=120)for(let h=mins/60;h>=1;h--){
+    const cell=tr.insertCell(),{peak,valid,total}=bins(s)[h-1]
+    cell.title=valid+' of '+total+' grids usable'
+    if(!peak){cell.textContent='—';continue}
+    const jump=document.createElement('button')
+    jump.className='hourJump'+(a[c]===peak[c]?' winner':'')
+    jump.textContent=val(peak[c])+(valid<total?'†':'')
+    jump.title=iso(r,peak[0])+' UTC · '+peak[0]+' min before · '+cell.title
+    jump.onclick=e=>{e.stopPropagation();select(k,s.rows.indexOf(peak))}
+    jump.onkeydown=e=>e.stopPropagation()
+    cell.append(jump)
+   }
    tr.insertCell().textContent=val(s.last?.[c])
    const timing=tr.insertCell()
    timing.textContent=s.ties>1&&s.ties===s.n?'Flat':a?iso(r,a[0]).slice(11)+(s.ties>1?'*':''):'—'
@@ -190,12 +215,12 @@ const reviewHour=(()=>{
   dlg.close();openRise(r.id,km,key,-age,source.explorer)
  }
  $('quickExport').onclick=()=>{
-  const rows=[['LSR','LSR_UTC','km','lookbackMinutes','product','unit','gridUTC','minutesBefore','max','p90','validCells','peakMax','peakP90']]
+  const rows=[['LSR','LSR_UTC','km','lookbackMinutes','product','unit','gridUTC','minutesBefore','max','p90','validCells','peakMax','peakP90','hourBefore','hourPeak']]
   for(const k of Object.keys(fields)){
    const s=info(k)
-   for(const a of s.rows)rows.push([r.id,r.time,km,mins,k,r.snapshot[k].unit,iso(r,a[0]),a[0],a[s.c]??'',a[s.c+1]??'',a[s.c+2]??0,a===s.max,a===s.p90])
+   for(const a of s.rows)rows.push([r.id,r.time,km,mins,k,r.snapshot[k].unit,iso(r,a[0]),a[0],a[s.c]??'',a[s.c+1]??'',a[s.c+2]??0,a===s.max,a===s.p90,Math.max(1,Math.ceil(a[0]/60)),bins(s).some(b=>b.peak===a)])
   }
   downloadRows(rows,'MOB-case-'+r.id+'-'+km+'km.csv')
  }
- return {open,summary,iso}
+ return {open,summary,iso,columns,hourValues}
 })()

@@ -3,7 +3,7 @@ for(const report of D){
  const data=window.pData[report.id]
  if(!data)continue
  for(const k of ['rise10','computed']){
-  const rows=window.hourData[report.id][k]=data[k].filter(a=>a[0]>=0&&a[0]<=60)
+  const rows=window.hourData[report.id][k]=data[k].filter(a=>a[0]>=0&&a[0]<=180)
   const a=rows.at(-1),values={}
   for(const [j,km] of [1,3,5].entries()){
    const c=2+3*j
